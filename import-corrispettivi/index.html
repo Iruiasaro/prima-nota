@@ -25,26 +25,39 @@
   .go:disabled{opacity:.5;cursor:default;}
   .go.secondary{background:var(--panel-2);border:1px solid var(--border);}
 
-  .summary{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0;}
+  .summary{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0 6px;}
   .pill{padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;}
   .pill.ok{background:rgba(62,207,142,.12);color:var(--up);}
   .pill.warn{background:rgba(232,182,76,.12);color:var(--warn);}
   .pill.err{background:rgba(239,93,111,.12);color:var(--down);}
+  .pill.neutral{background:rgba(139,147,167,.12);color:var(--muted);}
+  .hint{color:var(--muted);font-size:12px;margin:0 0 6px;}
 
   table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;}
-  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);}
-  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;}
-  tr.dup{opacity:.5;}
-  tr.scartata{opacity:.5;}
+  th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;position:sticky;top:0;background:var(--panel);}
+  tr.dup,tr.scartata{opacity:.5;}
+  tr.escluso td{opacity:.4;text-decoration:line-through;}
+  tr.escluso td.chk,tr.escluso td.stato{opacity:1;text-decoration:none;}
   .tag{font-size:11px;padding:2px 8px;border-radius:10px;}
   .tag.dup{background:rgba(232,182,76,.15);color:var(--warn);}
   .tag.scarto{background:rgba(239,93,111,.15);color:var(--down);}
   .tag.nuovo{background:rgba(62,207,142,.15);color:var(--up);}
+  .tag.escl{background:rgba(139,147,167,.18);color:var(--muted);}
+
+  td input[type=date], td input[type=number]{
+    background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+    padding:5px 7px;border-radius:6px;font-size:13px;font-family:inherit;
+  }
+  td input[type=number]{width:110px;text-align:right;}
+  td input.modificato{border-color:var(--warn);}
+  td input.invalido{border-color:var(--down);}
+  td.chk input{width:16px;height:16px;cursor:pointer;}
 
   .msg{color:var(--muted);font-size:13px;margin-top:16px;text-align:center;}
   .err{color:var(--down);}
   .actions{margin-top:18px;display:flex;gap:10px;}
-  .scroll{max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;}
+  .scroll{max-height:460px;overflow:auto;border:1px solid var(--border);border-radius:10px;}
 </style>
 </head>
 <body>
@@ -62,10 +75,11 @@
 
   <div id="risultato" style="display:none;">
     <div class="summary" id="summary"></div>
+    <p class="hint">Puoi correggere data, imponibile e IVA direttamente nella tabella (i valori modificati hanno il bordo giallo) oppure spuntare "Escludi" per saltare una riga.</p>
     <div class="scroll">
       <table>
         <thead>
-          <tr><th>Stato</th><th>Data</th><th>Ammontare</th><th>Imponibile</th><th>IVA</th><th>Matricola</th><th>Id invio</th></tr>
+          <tr><th>Stato</th><th>Escludi</th><th>Data</th><th>Imponibile</th><th>IVA</th><th>Totale</th><th>Matricola</th><th>Id invio</th></tr>
         </thead>
         <tbody id="tbody"></tbody>
       </table>
@@ -85,10 +99,24 @@ var FUNCTION_URL = 'https://prima-nota-api.iruiasan123.workers.dev/';
 // ==========================
 
 var csvTestoCorrente = '';
-var ultimaAnteprima = null;
+var righeStato = [];      // righe valide con i valori modificabili
+var scartateStato = [];   // righe scartate (sola lettura)
 
 function fmtEuro(n){ return n.toLocaleString('it-IT',{style:'currency',currency:'EUR'}); }
+function arrotonda2(n){ return Math.round(n * 100) / 100; }
 
+function el(tag, props, children){
+  var e = document.createElement(tag);
+  if(props){ Object.keys(props).forEach(function(k){
+    if(k === 'text') e.textContent = props[k];
+    else if(k === 'class') e.className = props[k];
+    else e[k] = props[k];
+  }); }
+  (children || []).forEach(function(c){ e.appendChild(c); });
+  return e;
+}
+
+// ----- upload file -----
 document.getElementById('dropzone').addEventListener('click', function(){
   document.getElementById('fileInput').click();
 });
@@ -116,6 +144,7 @@ function leggiFile(file){
   reader.readAsText(file, 'UTF-8');
 }
 
+// ----- anteprima -----
 async function caricaAnteprima(){
   var msg = document.getElementById('msg');
   var btn = document.getElementById('btnAnteprima');
@@ -132,8 +161,17 @@ async function caricaAnteprima(){
     });
     if(!r.ok){ var e = await r.json().catch(function(){return{};}); throw new Error(e.error || ('Errore '+r.status)); }
     var dati = await r.json();
-    ultimaAnteprima = dati;
-    mostraAnteprima(dati);
+
+    righeStato = dati.righeValide.map(function(x){
+      return {
+        idInvio: x.idInvio, matricola: x.matricola, giaPresente: !!x.giaPresente,
+        orig: { data: x.data, imponibile: x.imponibile, imposta: x.imposta },
+        data: x.data, imponibile: x.imponibile, imposta: x.imposta,
+        escluso: false
+      };
+    });
+    scartateStato = dati.righeScartate;
+    disegnaTabella();
     msg.textContent = '';
   }catch(err){
     msg.className = 'msg err';
@@ -143,64 +181,151 @@ async function caricaAnteprima(){
   }
 }
 
-function mostraAnteprima(dati){
-  document.getElementById('summary').innerHTML =
-    '<span class="pill ok">'+dati.daImportare+' da importare</span>' +
-    '<span class="pill warn">'+dati.giaPresenti+' già presenti (saltate)</span>' +
-    '<span class="pill err">'+dati.scartate+' scartate (inattività/errore)</span>';
+function aggiornaRiepilogo(){
+  var daImportare = righeStato.filter(function(r){ return !r.giaPresente && !r.escluso; }).length;
+  var escluse = righeStato.filter(function(r){ return !r.giaPresente && r.escluso; }).length;
+  var giaPresenti = righeStato.filter(function(r){ return r.giaPresente; }).length;
+  var totImp = 0, totIva = 0;
+  righeStato.forEach(function(r){
+    if(!r.giaPresente && !r.escluso){
+      if(isFinite(r.imponibile)) totImp += r.imponibile;
+      if(isFinite(r.imposta)) totIva += r.imposta;
+    }
+  });
 
+  var s = document.getElementById('summary');
+  s.textContent = '';
+  s.appendChild(el('span', {class:'pill ok', text: daImportare + ' da importare'}));
+  if(escluse) s.appendChild(el('span', {class:'pill neutral', text: escluse + ' escluse da te'}));
+  s.appendChild(el('span', {class:'pill warn', text: giaPresenti + ' già presenti (saltate)'}));
+  s.appendChild(el('span', {class:'pill err', text: scartateStato.length + ' scartate (inattività/errore)'}));
+  s.appendChild(el('span', {class:'pill neutral', text: 'Imponibile ' + fmtEuro(totImp) + ' · IVA ' + fmtEuro(totIva)}));
+}
+
+function disegnaTabella(){
   var tbody = document.getElementById('tbody');
-  tbody.innerHTML = '';
+  tbody.textContent = '';
 
-  dati.righeValide.forEach(function(r){
-    var tr = document.createElement('tr');
-    var tag = r.giaPresente ? '<span class="tag dup">Già presente</span>' : '<span class="tag nuovo">Nuovo</span>';
-    if(r.giaPresente) tr.className = 'dup';
-    tr.innerHTML = '<td>'+tag+'</td><td>'+r.data+'</td><td>'+fmtEuro(r.ammontare)+'</td><td>'+fmtEuro(r.imponibile)+'</td><td>'+fmtEuro(r.imposta)+'</td><td>'+r.matricola+'</td><td>'+r.idInvio+'</td>';
+  righeStato.forEach(function(r){
+    var tr = el('tr');
+    var statoTd = el('td', {class:'stato'});
+    var chkTd = el('td', {class:'chk'});
+    var dataTd = el('td'), impTd = el('td'), ivaTd = el('td'), totTd = el('td');
+
+    function aggiornaStatoRiga(){
+      tr.className = r.giaPresente ? 'dup' : (r.escluso ? 'escluso' : '');
+      statoTd.textContent = '';
+      if(r.giaPresente) statoTd.appendChild(el('span', {class:'tag dup', text:'Già presente'}));
+      else if(r.escluso) statoTd.appendChild(el('span', {class:'tag escl', text:'Esclusa'}));
+      else statoTd.appendChild(el('span', {class:'tag nuovo', text:'Nuovo'}));
+      totTd.textContent = (isFinite(r.imponibile) && isFinite(r.imposta)) ? fmtEuro(r.imponibile + r.imposta) : '—';
+    }
+
+    if(r.giaPresente){
+      dataTd.textContent = r.data;
+      impTd.textContent = fmtEuro(r.imponibile);
+      ivaTd.textContent = fmtEuro(r.imposta);
+      chkTd.appendChild(el('input', {type:'checkbox', disabled:true}));
+    } else {
+      var inData = el('input', {type:'date', value: r.data});
+      var inImp = el('input', {type:'number', step:'0.01', min:'0', value: String(r.imponibile)});
+      var inIva = el('input', {type:'number', step:'0.01', min:'0', value: String(r.imposta)});
+      var chk = el('input', {type:'checkbox'});
+
+      inData.addEventListener('input', function(){
+        r.data = inData.value;
+        inData.classList.toggle('modificato', r.data !== r.orig.data);
+        inData.classList.toggle('invalido', !r.data);
+      });
+      inImp.addEventListener('input', function(){
+        r.imponibile = parseFloat(inImp.value);
+        inImp.classList.toggle('modificato', r.imponibile !== r.orig.imponibile);
+        inImp.classList.toggle('invalido', !isFinite(r.imponibile) || r.imponibile < 0);
+        aggiornaStatoRiga(); aggiornaRiepilogo();
+      });
+      inIva.addEventListener('input', function(){
+        r.imposta = parseFloat(inIva.value);
+        inIva.classList.toggle('modificato', r.imposta !== r.orig.imposta);
+        inIva.classList.toggle('invalido', !isFinite(r.imposta) || r.imposta < 0);
+        aggiornaStatoRiga(); aggiornaRiepilogo();
+      });
+      chk.addEventListener('change', function(){
+        r.escluso = chk.checked;
+        aggiornaStatoRiga(); aggiornaRiepilogo();
+      });
+
+      dataTd.appendChild(inData); impTd.appendChild(inImp); ivaTd.appendChild(inIva); chkTd.appendChild(chk);
+    }
+
+    aggiornaStatoRiga();
+    [statoTd, chkTd, dataTd, impTd, ivaTd, totTd,
+     el('td', {text: r.matricola}), el('td', {text: r.idInvio})].forEach(function(td){ tr.appendChild(td); });
     tbody.appendChild(tr);
   });
 
-  dati.righeScartate.forEach(function(r){
-    var tr = document.createElement('tr');
-    tr.className = 'scartata';
-    tr.innerHTML = '<td><span class="tag scarto">'+r.motivoScarto+'</span></td><td>'+(r.data||'—')+'</td><td>'+fmtEuro(r.ammontare)+'</td><td>'+fmtEuro(r.imponibile)+'</td><td>'+fmtEuro(r.imposta)+'</td><td>'+r.matricola+'</td><td>'+r.idInvio+'</td>';
+  scartateStato.forEach(function(r){
+    var tr = el('tr', {class:'scartata'});
+    var stato = el('td'); stato.appendChild(el('span', {class:'tag scarto', text: r.motivoScarto}));
+    [stato, el('td'), el('td', {text: r.data || '—'}), el('td', {text: fmtEuro(r.imponibile)}),
+     el('td', {text: fmtEuro(r.imposta)}), el('td', {text: fmtEuro(r.ammontare)}),
+     el('td', {text: r.matricola}), el('td', {text: r.idInvio})].forEach(function(td){ tr.appendChild(td); });
     tbody.appendChild(tr);
   });
 
+  aggiornaRiepilogo();
   document.getElementById('risultato').style.display = 'block';
 }
 
+// ----- conferma -----
 async function confermaImport(){
   var msg = document.getElementById('msg');
   var btn = document.getElementById('btnConferma');
-  if(!ultimaAnteprima) return;
 
-  var daScrivere = ultimaAnteprima.righeValide.filter(function(r){ return !r.giaPresente; });
+  var daScrivere = righeStato.filter(function(r){ return !r.giaPresente && !r.escluso; });
   if(daScrivere.length === 0){
-    msg.className = 'msg'; msg.textContent = 'Niente da importare: tutte le righe sono già presenti o scartate.';
+    msg.className = 'msg'; msg.textContent = 'Niente da importare: tutte le righe sono già presenti, escluse o scartate.';
     return;
   }
 
+  // controllo dei valori modificati prima di scrivere
+  var problemi = [];
+  daScrivere.forEach(function(r){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(r.data || '')) problemi.push('Id invio ' + r.idInvio + ': data non valida');
+    if(!isFinite(r.imponibile) || r.imponibile < 0) problemi.push('Id invio ' + r.idInvio + ': imponibile non valido');
+    if(!isFinite(r.imposta) || r.imposta < 0) problemi.push('Id invio ' + r.idInvio + ': IVA non valida');
+  });
+  if(problemi.length){
+    msg.className = 'msg err';
+    msg.textContent = 'Correggi prima di importare — ' + problemi.slice(0, 3).join(' · ') + (problemi.length > 3 ? ' · ...' : '');
+    return;
+  }
+
+  var records = daScrivere.map(function(r){
+    return { idInvio: r.idInvio, matricola: r.matricola, data: r.data,
+             imponibile: arrotonda2(r.imponibile), imposta: arrotonda2(r.imposta) };
+  });
+
   btn.disabled = true;
   msg.className = 'msg';
-  msg.textContent = 'Importazione di '+daScrivere.length+' record in corso...';
+  msg.textContent = 'Importazione di ' + records.length + ' record in corso...';
 
   try{
     var r = await fetch(FUNCTION_URL, {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ mode:'commit', records: daScrivere })
+      body: JSON.stringify({ mode:'commit', records: records })
     });
     if(!r.ok){ var e = await r.json().catch(function(){return{};}); throw new Error(e.error || ('Errore '+r.status)); }
     var esito = await r.json();
 
     msg.className = esito.errori.length ? 'msg err' : 'msg';
-    msg.textContent = 'Importati '+esito.scritti+' record.' + (esito.errori.length ? (' Errori: '+esito.errori.length+' (controlla la console).') : '');
+    msg.textContent = 'Importati ' + esito.scritti + ' record.' + (esito.errori.length ? (' Errori: ' + esito.errori.length + ' (controlla la console).') : '');
     if(esito.errori.length) console.error('Errori import:', esito.errori);
 
     document.getElementById('risultato').style.display = 'none';
     document.getElementById('btnAnteprima').disabled = true;
     document.getElementById('dropzone').textContent = 'Trascina qui il file CSV scaricato dal portale "Fatture e Corrispettivi", oppure clicca per selezionarlo';
+    righeStato = []; scartateStato = []; csvTestoCorrente = '';
   }catch(err){
     msg.className = 'msg err';
     msg.textContent = 'Errore: ' + err.message;
