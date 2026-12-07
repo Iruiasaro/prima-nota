@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Import Corrispettivi</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#181b22; --panel-2:#20242e; --border:#2a2f3a;
+    --text:#e9edf5; --muted:#8b93a7; --accent:#4f8cff;
+    --up:#3ecf8e; --down:#ef5d6f; --warn:#e8b64c; --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);padding:24px 16px 60px;}
+  .wrap{max-width:1000px;margin:0 auto;}
+  .section-title{font-size:15px;font-weight:700;letter-spacing:.04em;color:var(--muted);margin:0 0 10px;}
+  .controls{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:20px;}
+  .dropzone{
+    border:2px dashed var(--border);border-radius:10px;padding:28px;text-align:center;
+    color:var(--muted);cursor:pointer;margin-bottom:14px;
+  }
+  .dropzone.drag{border-color:var(--accent);color:var(--text);}
+  input[type=file]{display:none;}
+  .go{background:var(--accent);border:none;color:#fff;padding:9px 20px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;}
+  .go:disabled{opacity:.5;cursor:default;}
+  .go.secondary{background:var(--panel-2);border:1px solid var(--border);}
+
+  .summary{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0;}
+  .pill{padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;}
+  .pill.ok{background:rgba(62,207,142,.12);color:var(--up);}
+  .pill.warn{background:rgba(232,182,76,.12);color:var(--warn);}
+  .pill.err{background:rgba(239,93,111,.12);color:var(--down);}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;}
+  tr.dup{opacity:.5;}
+  tr.scartata{opacity:.5;}
+  .tag{font-size:11px;padding:2px 8px;border-radius:10px;}
+  .tag.dup{background:rgba(232,182,76,.15);color:var(--warn);}
+  .tag.scarto{background:rgba(239,93,111,.15);color:var(--down);}
+  .tag.nuovo{background:rgba(62,207,142,.15);color:var(--up);}
+
+  .msg{color:var(--muted);font-size:13px;margin-top:16px;text-align:center;}
+  .err{color:var(--down);}
+  .actions{margin-top:18px;display:flex;gap:10px;}
+  .scroll{max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="section-title">IMPORT CORRISPETTIVI (CSV AGENZIA ENTRATE)</p>
+
+  <div class="controls">
+    <div class="dropzone" id="dropzone">
+      Trascina qui il file CSV scaricato dal portale "Fatture e Corrispettivi",<br>
+      oppure clicca per selezionarlo
+    </div>
+    <input type="file" id="fileInput" accept=".csv">
+    <button class="go" id="btnAnteprima" disabled>Carica anteprima</button>
+  </div>
+
+  <div id="risultato" style="display:none;">
+    <div class="summary" id="summary"></div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Stato</th><th>Data</th><th>Ammontare</th><th>Imponibile</th><th>IVA</th><th>Matricola</th><th>Id invio</th></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button class="go" id="btnConferma">Conferma importazione</button>
+      <button class="go secondary" id="btnAnnulla">Annulla</button>
+    </div>
+  </div>
+
+  <div class="msg" id="msg"></div>
+</div>
+
+<script>
+// ===== CONFIGURA QUI =====
+var FUNCTION_URL = 'https://prima-nota-api.iruiasan123.workers.dev/';
+// ==========================
+
+var csvTestoCorrente = '';
+var ultimaAnteprima = null;
+
+function fmtEuro(n){ return n.toLocaleString('it-IT',{style:'currency',currency:'EUR'}); }
+
+document.getElementById('dropzone').addEventListener('click', function(){
+  document.getElementById('fileInput').click();
+});
+document.getElementById('dropzone').addEventListener('dragover', function(e){
+  e.preventDefault(); this.classList.add('drag');
+});
+document.getElementById('dropzone').addEventListener('dragleave', function(){
+  this.classList.remove('drag');
+});
+document.getElementById('dropzone').addEventListener('drop', function(e){
+  e.preventDefault(); this.classList.remove('drag');
+  if(e.dataTransfer.files.length) leggiFile(e.dataTransfer.files[0]);
+});
+document.getElementById('fileInput').addEventListener('change', function(e){
+  if(e.target.files.length) leggiFile(e.target.files[0]);
+});
+
+function leggiFile(file){
+  var reader = new FileReader();
+  reader.onload = function(e){
+    csvTestoCorrente = e.target.result;
+    document.getElementById('btnAnteprima').disabled = false;
+    document.getElementById('dropzone').textContent = 'File caricato: ' + file.name + ' — clicca "Carica anteprima"';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+async function caricaAnteprima(){
+  var msg = document.getElementById('msg');
+  var btn = document.getElementById('btnAnteprima');
+  btn.disabled = true;
+  msg.className = 'msg';
+  msg.textContent = 'Analisi del file in corso...';
+  document.getElementById('risultato').style.display = 'none';
+
+  try{
+    var r = await fetch(FUNCTION_URL, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ mode:'preview', csv: csvTestoCorrente })
+    });
+    if(!r.ok){ var e = await r.json().catch(function(){return{};}); throw new Error(e.error || ('Errore '+r.status)); }
+    var dati = await r.json();
+    ultimaAnteprima = dati;
+    mostraAnteprima(dati);
+    msg.textContent = '';
+  }catch(err){
+    msg.className = 'msg err';
+    msg.textContent = 'Errore: ' + err.message;
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+function mostraAnteprima(dati){
+  document.getElementById('summary').innerHTML =
+    '<span class="pill ok">'+dati.daImportare+' da importare</span>' +
+    '<span class="pill warn">'+dati.giaPresenti+' già presenti (saltate)</span>' +
+    '<span class="pill err">'+dati.scartate+' scartate (inattività/errore)</span>';
+
+  var tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+
+  dati.righeValide.forEach(function(r){
+    var tr = document.createElement('tr');
+    var tag = r.giaPresente ? '<span class="tag dup">Già presente</span>' : '<span class="tag nuovo">Nuovo</span>';
+    if(r.giaPresente) tr.className = 'dup';
+    tr.innerHTML = '<td>'+tag+'</td><td>'+r.data+'</td><td>'+fmtEuro(r.ammontare)+'</td><td>'+fmtEuro(r.imponibile)+'</td><td>'+fmtEuro(r.imposta)+'</td><td>'+r.matricola+'</td><td>'+r.idInvio+'</td>';
+    tbody.appendChild(tr);
+  });
+
+  dati.righeScartate.forEach(function(r){
+    var tr = document.createElement('tr');
+    tr.className = 'scartata';
+    tr.innerHTML = '<td><span class="tag scarto">'+r.motivoScarto+'</span></td><td>'+(r.data||'—')+'</td><td>'+fmtEuro(r.ammontare)+'</td><td>'+fmtEuro(r.imponibile)+'</td><td>'+fmtEuro(r.imposta)+'</td><td>'+r.matricola+'</td><td>'+r.idInvio+'</td>';
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('risultato').style.display = 'block';
+}
+
+async function confermaImport(){
+  var msg = document.getElementById('msg');
+  var btn = document.getElementById('btnConferma');
+  if(!ultimaAnteprima) return;
+
+  var daScrivere = ultimaAnteprima.righeValide.filter(function(r){ return !r.giaPresente; });
+  if(daScrivere.length === 0){
+    msg.className = 'msg'; msg.textContent = 'Niente da importare: tutte le righe sono già presenti o scartate.';
+    return;
+  }
+
+  btn.disabled = true;
+  msg.className = 'msg';
+  msg.textContent = 'Importazione di '+daScrivere.length+' record in corso...';
+
+  try{
+    var r = await fetch(FUNCTION_URL, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ mode:'commit', records: daScrivere })
+    });
+    if(!r.ok){ var e = await r.json().catch(function(){return{};}); throw new Error(e.error || ('Errore '+r.status)); }
+    var esito = await r.json();
+
+    msg.className = esito.errori.length ? 'msg err' : 'msg';
+    msg.textContent = 'Importati '+esito.scritti+' record.' + (esito.errori.length ? (' Errori: '+esito.errori.length+' (controlla la console).') : '');
+    if(esito.errori.length) console.error('Errori import:', esito.errori);
+
+    document.getElementById('risultato').style.display = 'none';
+    document.getElementById('btnAnteprima').disabled = true;
+    document.getElementById('dropzone').textContent = 'Trascina qui il file CSV scaricato dal portale "Fatture e Corrispettivi", oppure clicca per selezionarlo';
+  }catch(err){
+    msg.className = 'msg err';
+    msg.textContent = 'Errore: ' + err.message;
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('btnAnteprima').addEventListener('click', caricaAnteprima);
+document.getElementById('btnConferma').addEventListener('click', confermaImport);
+document.getElementById('btnAnnulla').addEventListener('click', function(){
+  document.getElementById('risultato').style.display = 'none';
+});
+</script>
+</body>
+</html>
