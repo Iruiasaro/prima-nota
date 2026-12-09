@@ -30,10 +30,11 @@
   .pill.neutral{background:rgba(139,147,167,.12);color:var(--muted);}
   .hint{color:var(--muted);font-size:12px;margin:0 0 6px;}
 
-  .scroll{max-height:560px;overflow:auto;border:1px solid var(--border);border-radius:10px;}
+  .scroll{overflow-x:auto;border:1px solid var(--border);border-radius:10px;}
+  td.desc-fissa{max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   table{width:100%;border-collapse:collapse;font-size:13px;}
   th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top;}
-  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;position:sticky;top:0;background:var(--panel);white-space:nowrap;z-index:1;}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;background:var(--panel);white-space:nowrap;}
   td.num{text-align:right;white-space:nowrap;}
   tr.dup,tr.saltata{opacity:.5;}
   tr.escluso td{opacity:.4;}
@@ -531,6 +532,7 @@ function disegnaTabella(){
 
     if(!importabile(r)){
       dataTd.textContent = r.data; numTd.textContent = r.numero; descTd.textContent = r.descrizione;
+      descTd.className = 'desc-fissa'; descTd.title = r.descrizione;
       catTd.textContent = '—';
       chkTd.appendChild(el('input', {type:'checkbox', disabled:true}));
     } else {
@@ -712,6 +714,17 @@ async function confermaImport(){
     btn.disabled = false;
   }
 }
+
+// Comunica l'altezza alla pagina che contiene il frame, cosi' il frame si adatta (serve lo script nel Custom Code di Softr)
+function inviaAltezza(){
+  try{
+    var h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+    window.parent.postMessage({ tipo:'altezza-frame', fonte:'fatture-import', h: h }, '*');
+  }catch(e){}
+}
+if(window.ResizeObserver){ new ResizeObserver(inviaAltezza).observe(document.body); }
+window.addEventListener('load', inviaAltezza);
+setInterval(inviaAltezza, 1000);
 
 document.getElementById('btnAnteprima').addEventListener('click', caricaAnteprima);
 document.getElementById('btnConferma').addEventListener('click', confermaImport);
