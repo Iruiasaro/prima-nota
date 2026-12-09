@@ -646,7 +646,7 @@ async function confermaImport(){
     }
 
     msg.className = errori.length ? 'msg err' : 'msg';
-    msg.textContent = 'Importate ' + scritte + ' fatture (stato "Da revisionare").' +
+    msg.textContent = 'Importate ' + scritte + ' fatture (stato "Confermato").' +
       (nuovi.length ? ' Creati ' + nuovi.length + ' fornitori.' : '') +
       (errori.length ? (' Errori: ' + errori.length + ' — es. ' + errori[0].numero + ': ' + errori[0].errore) : '');
     if(errori.length) console.error('Errori import:', errori);
