@@ -58,6 +58,11 @@
   td input.invalido, td select.invalido{border-color:var(--down);}
   td.chk input{width:16px;height:16px;cursor:pointer;}
 
+  .btn-det{background:none;border:1px solid var(--border);color:var(--accent);font-size:11px;padding:2px 8px;border-radius:10px;cursor:pointer;margin-top:4px;}
+  tr.dettaglio td{background:var(--panel-2);padding:10px 14px;}
+  tr.dettaglio table{width:auto;min-width:60%;margin:0;}
+  tr.dettaglio th{position:static;background:transparent;}
+  tr.dettaglio td.cella{padding:5px 10px;}
   .msg{color:var(--muted);font-size:13px;margin-top:16px;text-align:center;}
   .err{color:var(--down);}
   .actions{margin-top:18px;display:flex;gap:10px;}
@@ -262,6 +267,18 @@ function leggiFattura(xmlTesto, nomeFile, meta){
       if(d && descr.indexOf(d) === -1) descr.push(d);
     });
 
+    var linee = tutti(dbs, 'DettaglioLinee').map(function(l){
+      return {
+        descrizione: testo(l, 'Descrizione'),
+        quantita: testo(l, 'Quantita'),
+        um: testo(l, 'UnitaMisura'),
+        prezzoUnitario: testo(l, 'PrezzoUnitario'),
+        prezzoTotale: testo(l, 'PrezzoTotale'),
+        aliquota: testo(l, 'AliquotaIVA'),
+        natura: testo(l, 'Natura')
+      };
+    });
+
     var gruppi = {}, ordine = [];
     tutti(dbs, 'DatiRiepilogo').forEach(function(rp){
       var aliq = numero(testo(rp, 'AliquotaIVA'));
@@ -290,6 +307,7 @@ function leggiFattura(xmlTesto, nomeFile, meta){
       numero: testo(dg, 'Numero'),
       totaleDoc: arrotonda2(numero(testo(dg, 'ImportoTotaleDocumento')) * segno),
       descrizione: descr.join(' | ').slice(0, 250),
+      linee: linee,
       cedente: cedente, cessionario: cessionario,
       righeIva: righeIva
     });
@@ -567,8 +585,40 @@ function disegnaTabella(){
     r.avvisi.forEach(function(a){ avvTd.appendChild(el('span', {class:'tag dup', text:a})); });
 
     aggiornaRiga();
+    var rigaDett = el('tr', {class:'dettaglio'});
+    rigaDett.style.display = 'none';
+    if(r.f.linee && r.f.linee.length){
+      var btnDett = el('button', {class:'btn-det', text:'Dettaglio (' + r.f.linee.length + ')', type:'button'});
+      btnDett.addEventListener('click', function(){
+        var aperta = rigaDett.style.display !== 'none';
+        rigaDett.style.display = aperta ? 'none' : '';
+        btnDett.textContent = (aperta ? 'Dettaglio (' : 'Chiudi (') + r.f.linee.length + ')';
+      });
+      statoTd.appendChild(el('br'));
+      statoTd.appendChild(btnDett);
+      var cella = el('td', {colSpan: 12});
+      var tab = el('table');
+      var thead = el('thead');
+      var htr = el('tr');
+      ['Descrizione','Quantità','Prezzo unit.','Totale riga','IVA'].forEach(function(h){ htr.appendChild(el('th', {text:h})); });
+      thead.appendChild(htr); tab.appendChild(thead);
+      var tb = el('tbody');
+      r.f.linee.forEach(function(l){
+        var tr2 = el('tr');
+        var q = l.quantita ? (parseFloat(l.quantita) + (l.um ? ' ' + l.um : '')) : '—';
+        var pu = l.prezzoUnitario ? fmtEuro(numero(l.prezzoUnitario)) : '—';
+        var pt = l.prezzoTotale ? fmtEuro(numero(l.prezzoTotale)) : '—';
+        var iva = l.natura ? ('Fuori campo (' + l.natura + ')') : (l.aliquota ? (parseFloat(l.aliquota) + '%') : '—');
+        [l.descrizione || '—', q, pu, pt, iva].forEach(function(v, i){
+          tr2.appendChild(el('td', {class:'cella', text: v, style: ''}));
+        });
+        tb.appendChild(tr2);
+      });
+      tab.appendChild(tb); cella.appendChild(tab); rigaDett.appendChild(cella);
+    }
     [statoTd, chkTd, dataTd, numTd, fornTd, pivaTd, descTd, catTd, impTd, ivaTd, totTd, avvTd].forEach(function(td){ tr.appendChild(td); });
     tbody.appendChild(tr);
+    tbody.appendChild(rigaDett);
   });
 
   aggiornaRiepilogo();
