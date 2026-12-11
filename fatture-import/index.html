@@ -64,6 +64,8 @@
   tr.dettaglio table{width:auto;min-width:60%;margin:0;}
   tr.dettaglio th{position:static;background:transparent;}
   tr.dettaglio td.cella{padding:5px 10px;}
+  .avviso-box{background:rgba(239,93,111,.10);border:1px solid var(--down);color:var(--text);border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:6px;}
+  .avviso-box .go{margin-top:8px;display:inline-block;}
   .azienda{margin-left:18px;font-size:12px;color:var(--muted);}
   .azienda input{background:var(--panel-2);border:1px solid var(--border);color:var(--text);padding:5px 7px;border-radius:6px;font-size:13px;width:150px;margin-left:6px;}
   .msg{color:var(--muted);font-size:13px;margin-top:16px;text-align:center;}
@@ -87,6 +89,7 @@
   </div>
 
   <div id="risultato" style="display:none;">
+    <div id="avviso" class="avviso-box" style="display:none;"></div>
     <div class="summary" id="summary"></div>
     <p class="hint">Controlla i dati e correggi quello che serve: data, numero, descrizione, nome del fornitore (solo per i nuovi) e <b>categoria</b>. I valori modificati hanno il bordo giallo. Spunta "Escludi" per saltare una fattura. Gli importi (imponibile e IVA) arrivano dal file XML e non si modificano qui.</p>
     <div class="scroll">
@@ -428,6 +431,7 @@ async function caricaAnteprima(){
   msg.className = 'msg';
   msg.textContent = 'Lettura delle fatture in corso...';
   document.getElementById('risultato').style.display = 'none';
+  document.getElementById('avviso').style.display = 'none';
 
   try{
     if(!pivaAzienda()) throw new Error('Inserisci la P.IVA dell\'azienda');
@@ -477,11 +481,18 @@ async function caricaAnteprima(){
     disegnaTabella();
     msg.textContent = '';
     var nonRiconosciute = righe.filter(function(r){ return r.direzione === 'sconosciuta'; }).length;
+    var avv = document.getElementById('avviso');
+    avv.style.display = 'none'; avv.textContent = '';
     if(nonRiconosciute){
       var sug = pivaPiuFrequente(lettura.fatture);
-      msg.className = 'msg err';
-      msg.textContent = nonRiconosciute + ' fatture non riguardano la P.IVA ' + pivaAzienda() + ' e non vengono importate.' +
-        (sug ? ' Nello ZIP la P.IVA piu\' frequente e\' ' + sug.piva + ' (' + sug.nome + '): se e\' l\'azienda giusta scrivila nel campo "P.IVA dell\'azienda" e ricarica l\'anteprima.' : '');
+      avv.style.display = 'block';
+      avv.appendChild(el('div', {text: 'Attenzione: ' + nonRiconosciute + ' fatture non riguardano la P.IVA ' + pivaAzienda() + ' e NON vengono importate. Controlla di aver scaricato lo ZIP dell\'azienda giusta.'}));
+      if(sug){
+        avv.appendChild(el('div', {text: 'Nello ZIP la P.IVA piu\' frequente e\' ' + sug.piva + ' (' + sug.nome + ').'}));
+        var bUsa = el('button', {class:'go secondary', type:'button', text:'Usa la P.IVA ' + sug.piva + ' e ricarica'});
+        bUsa.addEventListener('click', function(){ document.getElementById('pivaAzienda').value = sug.piva; caricaAnteprima(); });
+        avv.appendChild(bUsa);
+      }
     } else if(errorilettura.length){
       msg.className = 'msg err';
       msg.textContent = 'Attenzione: ' + errorilettura.length + ' file non letti (' + errorilettura.slice(0, 2).join(' · ') + ')';
