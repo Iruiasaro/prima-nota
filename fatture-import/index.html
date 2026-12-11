@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Import Fatture di Acquisto</title>
+<title>Import Fatture</title>
 <style>
   :root{
     --bg:#0f1115; --panel:#181b22; --panel-2:#20242e; --border:#2a2f3a;
@@ -64,6 +64,8 @@
   tr.dettaglio table{width:auto;min-width:60%;margin:0;}
   tr.dettaglio th{position:static;background:transparent;}
   tr.dettaglio td.cella{padding:5px 10px;}
+  .azienda{margin-left:18px;font-size:12px;color:var(--muted);}
+  .azienda input{background:var(--panel-2);border:1px solid var(--border);color:var(--text);padding:5px 7px;border-radius:6px;font-size:13px;width:150px;margin-left:6px;}
   .msg{color:var(--muted);font-size:13px;margin-top:16px;text-align:center;}
   .err{color:var(--down);}
   .actions{margin-top:18px;display:flex;gap:10px;}
@@ -71,15 +73,17 @@
 </head>
 <body>
 <div class="wrap">
-  <p class="section-title">IMPORT FATTURE DI ACQUISTO (ZIP AGENZIA ENTRATE)</p>
+  <p class="section-title">IMPORT FATTURE (ZIP AGENZIA ENTRATE)</p>
 
   <div class="controls">
     <div class="dropzone" id="dropzone">
-      Trascina qui il file ZIP scaricato dal portale "Fatture e Corrispettivi" (fatture ricevute),<br>
+      Trascina qui il file ZIP scaricato dal portale "Fatture e Corrispettivi" (fatture ricevute o emesse),<br>
       oppure clicca per selezionarlo
     </div>
     <input type="file" id="fileInput" accept=".zip">
     <button class="go" id="btnAnteprima" disabled>Carica anteprima</button>
+    <span class="azienda"><label for="pivaAzienda">P.IVA dell'azienda:</label>
+      <input type="text" id="pivaAzienda" value="01930070899" maxlength="16"></span>
   </div>
 
   <div id="risultato" style="display:none;">
@@ -88,7 +92,7 @@
     <div class="scroll">
       <table>
         <thead>
-          <tr><th>Stato</th><th>Escludi</th><th>Data</th><th>N. fattura</th><th>Fornitore</th><th>P.IVA</th><th>Descrizione</th><th>Categoria</th><th>Imponibile</th><th>IVA</th><th>Tot. documento</th><th>Avvisi</th></tr>
+          <tr><th>Stato</th><th>Escludi</th><th>Data</th><th>N. fattura</th><th>Fornitore / Cliente</th><th>P.IVA</th><th>Descrizione</th><th>Categoria</th><th>Imponibile</th><th>IVA</th><th>Tot. documento</th><th>Avvisi</th></tr>
         </thead>
         <tbody id="tbody"></tbody>
       </table>
@@ -175,7 +179,7 @@
 <script>
 // ===== CONFIGURA QUI =====
 var FUNCTION_URL = 'https://prima-nota-api.iruiasan123.workers.dev/';
-var PIVA_AZIENDA = '01930070899';   // P.IVA di Sarah Fashion: serve a capire se la fattura e' di acquisto o di vendita
+var PIVA_AZIENDA = '01930070899';   // P.IVA predefinita dell'azienda (Sarah Fashion): serve a capire se la fattura e' di acquisto o di vendita. Si puo' cambiare anche dalla pagina.
 var CATEGORIE = ['Materie Prime','Servizi Variabili','Servizi Fissi','Stipendi','Beni Strumentali','Oneri Finanziari'];
 var ALIQUOTE_GESTITE = [4, 5, 10, 22, 0];
 var DIM_GRUPPO = 30;                // fatture scritte per ogni chiamata al Worker
@@ -254,7 +258,7 @@ function leggiFattura(xmlTesto, nomeFile, meta){
   var ces = percorso(header, 'CessionarioCommittente/DatiAnagrafici');
 
   var cedente = { piva: testo(ced, 'IdFiscaleIVA/IdCodice'), cf: testo(ced, 'CodiceFiscale'), nome: nomeSoggetto(ced) };
-  var cessionario = { piva: testo(ces, 'IdFiscaleIVA/IdCodice'), cf: testo(ces, 'CodiceFiscale') };
+  var cessionario = { piva: testo(ces, 'IdFiscaleIVA/IdCodice'), cf: testo(ces, 'CodiceFiscale'), nome: nomeSoggetto(ces) };
 
   var corpi = tutti(root, 'FatturaElettronicaBody');
   var out = [];
@@ -316,8 +320,10 @@ function leggiFattura(xmlTesto, nomeFile, meta){
   return out;
 }
 
+function pivaAzienda(){ return normPiva(document.getElementById('pivaAzienda').value); }
+function controparte(f, dir){ return dir === 'vendita' ? f.cessionario : f.cedente; }
 function direzione(f){
-  var mia = normPiva(PIVA_AZIENDA);
+  var mia = pivaAzienda();
   if(normPiva(f.cessionario.piva) === mia || normPiva(f.cessionario.cf) === mia) return 'acquisto';
   if(normPiva(f.cedente.piva) === mia || normPiva(f.cedente.cf) === mia) return 'vendita';
   return 'sconosciuta';
@@ -394,6 +400,27 @@ async function chiamaWorker(body){
   return dati;
 }
 
+function datiControparte(f, dir){
+  var c = controparte(f, dir);
+  return { idSdi: f.idSdi, nomeFile: f.nomeFile, piva: c.piva, cf: c.cf, denominazione: c.nome,
+           tipoDoc: f.tipoDoc, data: f.data, numero: f.numero, descrizione: f.descrizione };
+}
+
+// il soggetto piu' frequente tra cedenti e cessionari: serve a suggerire la P.IVA giusta se non e' quella impostata
+function pivaPiuFrequente(fatture){
+  var conta = {}, nomi = {};
+  fatture.forEach(function(f){
+    [f.cedente, f.cessionario].forEach(function(c){
+      var k = normPiva(c.piva);
+      if(!k) return;
+      conta[k] = (conta[k] || 0) + 1; nomi[k] = nomi[k] || c.nome;
+    });
+  });
+  var migliore = null;
+  Object.keys(conta).forEach(function(k){ if(!migliore || conta[k] > conta[migliore]) migliore = k; });
+  return migliore ? { piva: migliore, nome: nomi[migliore], n: conta[migliore] } : null;
+}
+
 async function caricaAnteprima(){
   var msg = document.getElementById('msg');
   var btn = document.getElementById('btnAnteprima');
@@ -403,29 +430,32 @@ async function caricaAnteprima(){
   document.getElementById('risultato').style.display = 'none';
 
   try{
+    if(!pivaAzienda()) throw new Error('Inserisci la P.IVA dell\'azienda');
     var lettura = await leggiZip(zipFile);
     errorilettura = lettura.problemi;
     var acq = lettura.fatture.filter(function(f){ return direzione(f) === 'acquisto'; });
+    var ven = lettura.fatture.filter(function(f){ return direzione(f) === 'vendita'; });
 
-    msg.textContent = 'Controllo fornitori e duplicati su Airtable...';
-    var esito = acq.length ? await chiamaWorker({
-      mode: 'fatture-preview',
-      fatture: acq.map(function(f){
-        return { idSdi: f.idSdi, nomeFile: f.nomeFile, piva: f.cedente.piva, cf: f.cedente.cf,
-                 denominazione: f.cedente.nome, tipoDoc: f.tipoDoc, data: f.data, numero: f.numero, descrizione: f.descrizione };
-      })
-    }) : { risultati: [] };
+    msg.textContent = 'Controllo fornitori, clienti e duplicati su Airtable...';
     var perId = {};
-    esito.risultati.forEach(function(x){ perId[x.idSdi] = x; });
+    if(acq.length){
+      var e1 = await chiamaWorker({ mode:'fatture-preview', tipo:'acquisto', fatture: acq.map(function(f){ return datiControparte(f, 'acquisto'); }) });
+      e1.risultati.forEach(function(x){ perId[x.idSdi] = x; });
+    }
+    if(ven.length){
+      var e2 = await chiamaWorker({ mode:'fatture-preview', tipo:'vendita', fatture: ven.map(function(f){ return datiControparte(f, 'vendita'); }) });
+      e2.risultati.forEach(function(x){ perId[x.idSdi] = x; });
+    }
 
     var viste = {};
     righe = lettura.fatture.map(function(f){
       var dir = direzione(f);
+      var cp = controparte(f, dir === 'sconosciuta' ? 'acquisto' : dir);
       var r = { f: f, direzione: dir, escluso: false, dupFile: false };
       var p = perId[f.idSdi];
       r.data = f.data; r.numero = f.numero; r.descrizione = f.descrizione;
-      r.fornitoreNome = f.cedente.nome;
-      r.piva = f.cedente.piva || f.cedente.cf;
+      r.fornitoreNome = cp.nome;
+      r.piva = cp.piva || cp.cf;
       r.orig = { data: r.data, numero: r.numero, descrizione: r.descrizione, fornitoreNome: r.fornitoreNome };
       if(p){
         r.fornitoreId = p.fornitoreId; r.abbinatoPer = p.abbinatoPer;
@@ -436,8 +466,8 @@ async function caricaAnteprima(){
       } else { r.fornitoreId = null; r.categoria = ''; r.origineCategoria = 'nessuna'; r.giaPresente = false; }
       r.origCategoria = r.categoria;
       controlli(r);
-      if(dir === 'acquisto'){
-        var chiaveDoc = normPiva(r.piva) + '|' + r.numero + '|' + r.data;
+      if(dir !== 'sconosciuta'){
+        var chiaveDoc = dir + '|' + normPiva(r.piva) + '|' + r.numero + '|' + r.data;
         if(viste[chiaveDoc]) r.dupFile = true; else viste[chiaveDoc] = true;
       }
       return r;
@@ -446,7 +476,13 @@ async function caricaAnteprima(){
 
     disegnaTabella();
     msg.textContent = '';
-    if(errorilettura.length){
+    var nonRiconosciute = righe.filter(function(r){ return r.direzione === 'sconosciuta'; }).length;
+    if(nonRiconosciute){
+      var sug = pivaPiuFrequente(lettura.fatture);
+      msg.className = 'msg err';
+      msg.textContent = nonRiconosciute + ' fatture non riguardano la P.IVA ' + pivaAzienda() + ' e non vengono importate.' +
+        (sug ? ' Nello ZIP la P.IVA piu\' frequente e\' ' + sug.piva + ' (' + sug.nome + '): se e\' l\'azienda giusta scrivila nel campo "P.IVA dell\'azienda" e ricarica l\'anteprima.' : '');
+    } else if(errorilettura.length){
       msg.className = 'msg err';
       msg.textContent = 'Attenzione: ' + errorilettura.length + ' file non letti (' + errorilettura.slice(0, 2).join(' · ') + ')';
     }
@@ -458,30 +494,34 @@ async function caricaAnteprima(){
   }
 }
 
-function importabile(r){ return r.direzione === 'acquisto' && !r.giaPresente && !r.dupFile && r.bloccanti.length === 0; }
+function importabile(r){ return (r.direzione === 'acquisto' || r.direzione === 'vendita') && !r.giaPresente && !r.dupFile && r.bloccanti.length === 0; }
 
 function aggiornaRiepilogo(){
   var daImp = righe.filter(function(r){ return importabile(r) && !r.escluso; });
+  var impAcq = daImp.filter(function(r){ return r.direzione === 'acquisto'; });
+  var impVen = daImp.filter(function(r){ return r.direzione === 'vendita'; });
   var escluse = righe.filter(function(r){ return importabile(r) && r.escluso; }).length;
-  var gia = righe.filter(function(r){ return r.direzione === 'acquisto' && (r.giaPresente || r.dupFile); }).length;
-  var vendite = righe.filter(function(r){ return r.direzione !== 'acquisto'; }).length;
-  var bloc = righe.filter(function(r){ return r.direzione === 'acquisto' && !r.giaPresente && !r.dupFile && r.bloccanti.length; }).length;
-  var nuoviForn = {};
-  daImp.forEach(function(r){ if(!r.fornitoreId) nuoviForn[chiaveFornitore(r)] = true; });
-  var senzaCat = daImp.filter(function(r){ return !r.categoria; }).length;
-  var imp = 0, iva = 0;
-  daImp.forEach(function(r){ imp += r.imponibile; iva += r.iva; });
+  var gia = righe.filter(function(r){ return (r.direzione === 'acquisto' || r.direzione === 'vendita') && (r.giaPresente || r.dupFile); }).length;
+  var estranee = righe.filter(function(r){ return r.direzione === 'sconosciuta'; }).length;
+  var bloc = righe.filter(function(r){ return (r.direzione === 'acquisto' || r.direzione === 'vendita') && !r.giaPresente && !r.dupFile && r.bloccanti.length; }).length;
+  var nuoviForn = {}, nuoviCli = {};
+  impAcq.forEach(function(r){ if(!r.fornitoreId) nuoviForn[chiaveFornitore(r)] = true; });
+  impVen.forEach(function(r){ if(!r.fornitoreId) nuoviCli[chiaveFornitore(r)] = true; });
+  var senzaCat = impAcq.filter(function(r){ return !r.categoria; }).length;
+  function totali(lista){ var i = 0, v = 0; lista.forEach(function(r){ i += r.imponibile; v += r.iva; }); return { imp: i, iva: v }; }
 
   var s = document.getElementById('summary');
   s.textContent = '';
-  s.appendChild(el('span', {class:'pill ok', text: daImp.length + ' fatture da importare'}));
+  s.appendChild(el('span', {class:'pill ok', text: daImp.length + ' fatture da importare (' + impAcq.length + ' acquisti, ' + impVen.length + ' vendite)'}));
   if(Object.keys(nuoviForn).length) s.appendChild(el('span', {class:'pill ok', text: Object.keys(nuoviForn).length + ' fornitori nuovi da creare'}));
-  if(senzaCat) s.appendChild(el('span', {class:'pill warn', text: senzaCat + ' senza categoria'}));
+  if(Object.keys(nuoviCli).length) s.appendChild(el('span', {class:'pill ok', text: Object.keys(nuoviCli).length + ' clienti nuovi da creare'}));
+  if(senzaCat) s.appendChild(el('span', {class:'pill warn', text: senzaCat + ' acquisti senza categoria'}));
   if(escluse) s.appendChild(el('span', {class:'pill neutral', text: escluse + ' escluse da te'}));
   if(gia) s.appendChild(el('span', {class:'pill warn', text: gia + ' già presenti (saltate)'}));
-  if(vendite) s.appendChild(el('span', {class:'pill neutral', text: vendite + ' non di acquisto (saltate)'}));
+  if(estranee) s.appendChild(el('span', {class:'pill err', text: estranee + ' di un\'altra P.IVA (saltate)'}));
   if(bloc) s.appendChild(el('span', {class:'pill err', text: bloc + ' non importabili'}));
-  s.appendChild(el('span', {class:'pill neutral', text: 'Imponibile ' + fmtEuro(imp) + ' · IVA ' + fmtEuro(iva)}));
+  if(impAcq.length){ var ta = totali(impAcq); s.appendChild(el('span', {class:'pill neutral', text: 'Acquisti: imponibile ' + fmtEuro(ta.imp) + ' · IVA ' + fmtEuro(ta.iva)})); }
+  if(impVen.length){ var tv = totali(impVen); s.appendChild(el('span', {class:'pill neutral', text: 'Vendite: imponibile ' + fmtEuro(tv.imp) + ' · IVA ' + fmtEuro(tv.iva)})); }
 }
 
 function chiaveFornitore(r){
@@ -506,13 +546,13 @@ function disegnaTabella(){
       var attiva = importabile(r);
       tr.className = !attiva ? (r.direzione === 'acquisto' && (r.giaPresente || r.dupFile) ? 'dup' : 'saltata') : (r.escluso ? 'escluso' : '');
       statoTd.textContent = '';
-      if(r.direzione === 'vendita') statoTd.appendChild(el('span', {class:'tag info', text:'Fattura di vendita'}));
-      else if(r.direzione === 'sconosciuta') statoTd.appendChild(el('span', {class:'tag scarto', text:'Destinatario diverso'}));
+      if(r.direzione === 'sconosciuta') statoTd.appendChild(el('span', {class:'tag scarto', text:'Altra P.IVA'}));
       else if(r.giaPresente) statoTd.appendChild(el('span', {class:'tag dup', text:'Già presente'}));
       else if(r.dupFile) statoTd.appendChild(el('span', {class:'tag dup', text:'Doppia nel file'}));
       else if(r.bloccanti.length) statoTd.appendChild(el('span', {class:'tag scarto', text:'Non importabile'}));
       else if(r.escluso) statoTd.appendChild(el('span', {class:'tag escl', text:'Esclusa'}));
       else statoTd.appendChild(el('span', {class:'tag nuovo', text:'Nuova'}));
+      if(r.direzione === 'acquisto' || r.direzione === 'vendita') statoTd.appendChild(el('span', {class:'tag info', text: r.direzione === 'vendita' ? 'Vendita' : 'Acquisto'}));
     }
 
     // fornitore
@@ -527,7 +567,7 @@ function disegnaTabella(){
         inForn.classList.toggle('invalido', !r.fornitoreNome.trim());
       });
       fornTd.appendChild(inForn);
-      fornTd.appendChild(el('span', {class:'sub', text:'Nuovo: verrà creato in anagrafica'}));
+      fornTd.appendChild(el('span', {class:'sub', text: r.direzione === 'vendita' ? 'Nuovo: verrà creato in anagrafica clienti' : 'Nuovo: verrà creato in anagrafica fornitori'}));
     }
 
     if(!importabile(r)){
@@ -554,6 +594,7 @@ function disegnaTabella(){
         inDesc.classList.toggle('modificato', r.descrizione !== r.orig.descrizione);
       });
       var sel = el('select');
+      if(r.direzione === 'vendita'){ catTd.textContent = '—'; }
       sel.appendChild(el('option', {value:'', text:'— scegli —'}));
       CATEGORIE.forEach(function(c){ sel.appendChild(el('option', {value:c, text:c})); });
       sel.value = r.categoria || '';
@@ -564,7 +605,7 @@ function disegnaTabella(){
         sel.classList.toggle('invalido', !r.categoria);
         aggiornaRiepilogo();
       });
-      catTd.appendChild(sel);
+      if(r.direzione !== 'vendita') catTd.appendChild(sel);
       if(r.origineCategoria !== 'nessuna') catTd.appendChild(el('span', {class:'sub', text:'Proposta da ' + r.origineCategoria}));
 
       var chk = el('input', {type:'checkbox'});
@@ -643,7 +684,7 @@ async function confermaImport(){
     var etichetta = 'Fattura ' + (r.numero || '?') + ' di ' + (r.fornitoreNome || '?');
     if(!/^\d{4}-\d{2}-\d{2}$/.test(r.data || '')) problemi.push(etichetta + ': data non valida');
     if(!(r.numero || '').trim()) problemi.push(etichetta + ': numero mancante');
-    if(!(r.fornitoreNome || '').trim()) problemi.push(etichetta + ': nome fornitore mancante');
+    if(!(r.fornitoreNome || '').trim()) problemi.push(etichetta + ': nome ' + (r.direzione === 'vendita' ? 'cliente' : 'fornitore') + ' mancante');
   });
   if(problemi.length){
     msg.className = 'msg err';
@@ -655,57 +696,65 @@ async function confermaImport(){
   msg.className = 'msg';
 
   try{
-    // 1) fornitori nuovi + categoria default dei fornitori esistenti
-    msg.textContent = 'Aggiornamento anagrafica fornitori...';
-    var nuoviPerChiave = {}, aggiornaPerId = {};
-    daScrivere.forEach(function(r){
-      var k = chiaveFornitore(r);
-      if(!r.fornitoreId){
-        if(!nuoviPerChiave[k]) nuoviPerChiave[k] = { chiave: k, nome: r.fornitoreNome.trim(), piva: normPiva(r.piva), categoria: '' };
-        if(r.categoria) nuoviPerChiave[k].categoria = r.categoria;
-      } else if(r.categoria && r.categoria !== r.categoriaDefaultFornitore){
-        aggiornaPerId[r.fornitoreId] = { id: r.fornitoreId, categoria: r.categoria };
-      }
-    });
-    var nuovi = Object.keys(nuoviPerChiave).map(function(k){ return nuoviPerChiave[k]; });
-    var aggiorna = Object.keys(aggiornaPerId).map(function(k){ return aggiornaPerId[k]; });
+    var totScritte = 0, totNuovi = 0, errori = [];
+    var tipi = ['acquisto', 'vendita'];
+    for(var t = 0; t < tipi.length; t++){
+      var tipo = tipi[t];
+      var righeTipo = daScrivere.filter(function(r){ return r.direzione === tipo; });
+      if(!righeTipo.length) continue;
 
-    var mappa = {};
-    if(nuovi.length || aggiorna.length){
-      var esF = await chiamaWorker({ mode:'fatture-commit-fornitori', nuovi: nuovi, aggiorna: aggiorna });
-      mappa = esF.mappa || {};
-      if(esF.errori && esF.errori.length){
-        console.error('Errori fornitori:', esF.errori);
-        throw new Error('Non sono riuscito a creare/aggiornare alcuni fornitori: ' + esF.errori[0].errore);
-      }
-    }
+      // 1) anagrafica nuova + categoria default dei fornitori esistenti
+      msg.textContent = 'Aggiornamento anagrafica ' + (tipo === 'vendita' ? 'clienti' : 'fornitori') + '...';
+      var nuoviPerChiave = {}, aggiornaPerId = {};
+      righeTipo.forEach(function(r){
+        var k = chiaveFornitore(r);
+        if(!r.fornitoreId){
+          if(!nuoviPerChiave[k]) nuoviPerChiave[k] = { chiave: k, nome: r.fornitoreNome.trim(), piva: normPiva(r.piva), categoria: '' };
+          if(tipo === 'acquisto' && r.categoria) nuoviPerChiave[k].categoria = r.categoria;
+        } else if(tipo === 'acquisto' && r.categoria && r.categoria !== r.categoriaDefaultFornitore){
+          aggiornaPerId[r.fornitoreId] = { id: r.fornitoreId, categoria: r.categoria };
+        }
+      });
+      var nuovi = Object.keys(nuoviPerChiave).map(function(k){ return nuoviPerChiave[k]; });
+      var aggiorna = Object.keys(aggiornaPerId).map(function(k){ return aggiornaPerId[k]; });
 
-    // 2) fatture, a gruppi
-    var pronte = daScrivere.map(function(r){
-      return {
-        data: r.data, numero: r.numero.trim(), descrizione: r.descrizione, idSdi: r.f.idSdi,
-        categoria: r.categoria, fornitoreId: r.fornitoreId || mappa[chiaveFornitore(r)],
-        fornitoreNome: r.fornitoreNome,
-        righe: r.f.righeIva.map(function(x){ return { aliquota: x.aliquota, imponibile: x.imponibile }; })
-      };
-    });
-    var scritte = 0, errori = [];
-    for(var i = 0; i < pronte.length; i += DIM_GRUPPO){
-      msg.textContent = 'Scrittura fatture ' + Math.min(i + DIM_GRUPPO, pronte.length) + ' / ' + pronte.length + '...';
-      var es = await chiamaWorker({ mode:'fatture-commit', fatture: pronte.slice(i, i + DIM_GRUPPO) });
-      scritte += es.scritte;
-      errori = errori.concat(es.errori || []);
+      var mappa = {};
+      if(nuovi.length || aggiorna.length){
+        var esF = await chiamaWorker({ mode:'fatture-commit-fornitori', tipo: tipo, nuovi: nuovi, aggiorna: aggiorna });
+        mappa = esF.mappa || {};
+        if(esF.errori && esF.errori.length){
+          console.error('Errori anagrafica:', esF.errori);
+          throw new Error('Non sono riuscito a creare/aggiornare alcune anagrafiche: ' + esF.errori[0].errore);
+        }
+      }
+      totNuovi += nuovi.length;
+
+      // 2) fatture, a gruppi
+      var pronte = righeTipo.map(function(r){
+        return {
+          data: r.data, numero: r.numero.trim(), descrizione: r.descrizione, idSdi: r.f.idSdi,
+          categoria: tipo === 'acquisto' ? r.categoria : '', fornitoreId: r.fornitoreId || mappa[chiaveFornitore(r)],
+          fornitoreNome: r.fornitoreNome,
+          righe: r.f.righeIva.map(function(x){ return { aliquota: x.aliquota, imponibile: x.imponibile }; })
+        };
+      });
+      for(var i = 0; i < pronte.length; i += DIM_GRUPPO){
+        msg.textContent = 'Scrittura ' + (tipo === 'vendita' ? 'vendite' : 'acquisti') + ' ' + Math.min(i + DIM_GRUPPO, pronte.length) + ' / ' + pronte.length + '...';
+        var es = await chiamaWorker({ mode:'fatture-commit', tipo: tipo, fatture: pronte.slice(i, i + DIM_GRUPPO) });
+        totScritte += es.scritte;
+        errori = errori.concat(es.errori || []);
+      }
     }
 
     msg.className = errori.length ? 'msg err' : 'msg';
-    msg.textContent = 'Importate ' + scritte + ' fatture (stato "Confermato").' +
-      (nuovi.length ? ' Creati ' + nuovi.length + ' fornitori.' : '') +
+    msg.textContent = 'Importate ' + totScritte + ' fatture (stato "Confermato").' +
+      (totNuovi ? ' Create ' + totNuovi + ' nuove anagrafiche.' : '') +
       (errori.length ? (' Errori: ' + errori.length + ' — es. ' + errori[0].numero + ': ' + errori[0].errore) : '');
     if(errori.length) console.error('Errori import:', errori);
 
     document.getElementById('risultato').style.display = 'none';
     document.getElementById('btnAnteprima').disabled = true;
-    document.getElementById('dropzone').textContent = 'Trascina qui il file ZIP scaricato dal portale "Fatture e Corrispettivi" (fatture ricevute), oppure clicca per selezionarlo';
+    document.getElementById('dropzone').textContent = 'Trascina qui il file ZIP scaricato dal portale "Fatture e Corrispettivi" (fatture ricevute o emesse), oppure clicca per selezionarlo';
     righe = []; zipFile = null;
   }catch(err){
     msg.className = 'msg err';
@@ -726,6 +775,7 @@ if(window.ResizeObserver){ new ResizeObserver(inviaAltezza).observe(document.bod
 window.addEventListener('load', inviaAltezza);
 setInterval(inviaAltezza, 1000);
 
+document.getElementById('pivaAzienda').value = PIVA_AZIENDA;
 document.getElementById('btnAnteprima').addEventListener('click', caricaAnteprima);
 document.getElementById('btnConferma').addEventListener('click', confermaImport);
 document.getElementById('btnAnnulla').addEventListener('click', function(){
