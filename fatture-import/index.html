@@ -185,7 +185,8 @@ var FUNCTION_URL = 'https://prima-nota-api.iruiasan123.workers.dev/';
 var PIVA_AZIENDA = '01930070899';   // P.IVA predefinita dell'azienda (Sarah Fashion): serve a capire se la fattura e' di acquisto o di vendita. Si puo' cambiare anche dalla pagina.
 var CATEGORIE = ['Materie Prime','Servizi Variabili','Servizi Fissi','Stipendi','Beni Strumentali','Oneri Finanziari'];
 var ALIQUOTE_GESTITE = [4, 5, 10, 22, 0];
-var DIM_GRUPPO = 30;                // fatture scritte per ogni chiamata al Worker
+var DIM_GRUPPO = 10;                // fatture scritte per ogni chiamata al Worker
+var MAX_LINEE_GRUPPO = 150;         // righe di dettaglio massime per ogni chiamata (limite sottorichieste Cloudflare)
 // ==========================
 
 var zipFile = null;
@@ -228,6 +229,7 @@ function tutti(n, nome){
   for(var i = 0; i < n.children.length; i++){ if(n.children[i].localName === nome) out.push(n.children[i]); }
   return out;
 }
+function arrotonda3(v){ return Math.round(v * 1000) / 1000; }
 function numero(s){ var v = parseFloat(String(s).replace(',', '.')); return isFinite(v) ? v : 0; }
 
 function leggiMeta(xmlTesto){
@@ -314,6 +316,7 @@ function leggiFattura(xmlTesto, nomeFile, meta){
       data: testo(dg, 'Data'),
       numero: testo(dg, 'Numero'),
       totaleDoc: arrotonda2(numero(testo(dg, 'ImportoTotaleDocumento')) * segno),
+      segno: segno,
       descrizione: descr.join(' | ').slice(0, 250),
       linee: linee,
       cedente: cedente, cessionario: cessionario,
@@ -707,7 +710,7 @@ async function confermaImport(){
   msg.className = 'msg';
 
   try{
-    var totScritte = 0, totNuovi = 0, errori = [];
+    var totScritte = 0, totNuovi = 0, totRighe = 0, errori = [];
     var tipi = ['acquisto', 'vendita'];
     for(var t = 0; t < tipi.length; t++){
       var tipo = tipi[t];
@@ -746,19 +749,43 @@ async function confermaImport(){
           data: r.data, numero: r.numero.trim(), descrizione: r.descrizione, idSdi: r.f.idSdi,
           categoria: tipo === 'acquisto' ? r.categoria : '', fornitoreId: r.fornitoreId || mappa[chiaveFornitore(r)],
           fornitoreNome: r.fornitoreNome,
-          righe: r.f.righeIva.map(function(x){ return { aliquota: x.aliquota, imponibile: x.imponibile }; })
+          righe: r.f.righeIva.map(function(x){ return { aliquota: x.aliquota, imponibile: x.imponibile }; }),
+          linee: (r.f.linee || []).map(function(l, n){
+            var sg = r.f.segno || 1;
+            return {
+              n: n + 1,
+              descrizione: (l.descrizione || '').slice(0, 500),
+              quantita: l.quantita ? arrotonda3(numero(l.quantita) * sg) : null,
+              um: l.um || '',
+              prezzoUnitario: l.prezzoUnitario ? numero(l.prezzoUnitario) : null,
+              importo: l.prezzoTotale ? arrotonda2(numero(l.prezzoTotale) * sg) : null,
+              aliquota: l.natura ? ('Fuori campo ' + l.natura) : (l.aliquota ? String(parseFloat(l.aliquota)) : '')
+            };
+          })
         };
       });
-      for(var i = 0; i < pronte.length; i += DIM_GRUPPO){
-        msg.textContent = 'Scrittura ' + (tipo === 'vendita' ? 'vendite' : 'acquisti') + ' ' + Math.min(i + DIM_GRUPPO, pronte.length) + ' / ' + pronte.length + '...';
-        var es = await chiamaWorker({ mode:'fatture-commit', tipo: tipo, fatture: pronte.slice(i, i + DIM_GRUPPO) });
+      var gruppiScrittura = [], corrente = [], lineeCorr = 0;
+      pronte.forEach(function(f){
+        var nl = f.linee.length;
+        if(corrente.length && (corrente.length >= DIM_GRUPPO || lineeCorr + nl > MAX_LINEE_GRUPPO)){
+          gruppiScrittura.push(corrente); corrente = []; lineeCorr = 0;
+        }
+        corrente.push(f); lineeCorr += nl;
+      });
+      if(corrente.length) gruppiScrittura.push(corrente);
+      var fatto = 0;
+      for(var gi = 0; gi < gruppiScrittura.length; gi++){
+        msg.textContent = 'Scrittura ' + (tipo === 'vendita' ? 'vendite' : 'acquisti') + ' ' + fatto + ' / ' + pronte.length + '...';
+        var es = await chiamaWorker({ mode:'fatture-commit', tipo: tipo, fatture: gruppiScrittura[gi] });
+        fatto += gruppiScrittura[gi].length;
         totScritte += es.scritte;
+        totRighe += es.righeScritte || 0;
         errori = errori.concat(es.errori || []);
       }
     }
 
     msg.className = errori.length ? 'msg err' : 'msg';
-    msg.textContent = 'Importate ' + totScritte + ' fatture (stato "Confermato").' +
+    msg.textContent = 'Importate ' + totScritte + ' fatture (stato "Confermato") e ' + totRighe + ' righe di dettaglio.' +
       (totNuovi ? ' Create ' + totNuovi + ' nuove anagrafiche.' : '') +
       (errori.length ? (' Errori: ' + errori.length + ' — es. ' + errori[0].numero + ': ' + errori[0].errore) : '');
     if(errori.length) console.error('Errori import:', errori);
