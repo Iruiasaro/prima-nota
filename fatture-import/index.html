@@ -412,15 +412,15 @@ function datiControparte(f, dir){
            tipoDoc: f.tipoDoc, data: f.data, numero: f.numero, descrizione: f.descrizione };
 }
 
-// il soggetto piu' frequente tra cedenti e cessionari: serve a suggerire la P.IVA giusta se non e' quella impostata
-function pivaPiuFrequente(fatture){
+// il soggetto piu' frequente in un ruolo ('cessionario' = chi riceve la fattura, 'cedente' = chi la emette):
+// serve a suggerire la P.IVA giusta se non e' quella impostata
+function pivaPiuFrequente(fatture, ruolo){
   var conta = {}, nomi = {};
   fatture.forEach(function(f){
-    [f.cedente, f.cessionario].forEach(function(c){
-      var k = normPiva(c.piva);
-      if(!k) return;
-      conta[k] = (conta[k] || 0) + 1; nomi[k] = nomi[k] || c.nome;
-    });
+    var c = f[ruolo];
+    var k = normPiva(c.piva) || normPiva(c.cf);
+    if(!k) return;
+    conta[k] = (conta[k] || 0) + 1; nomi[k] = nomi[k] || c.nome;
   });
   var migliore = null;
   Object.keys(conta).forEach(function(k){ if(!migliore || conta[k] > conta[migliore]) migliore = k; });
@@ -487,15 +487,19 @@ async function caricaAnteprima(){
     var avv = document.getElementById('avviso');
     avv.style.display = 'none'; avv.textContent = '';
     if(nonRiconosciute){
-      var sug = pivaPiuFrequente(lettura.fatture);
+      var sugRic = pivaPiuFrequente(lettura.fatture, 'cessionario');
+      var sugEm = pivaPiuFrequente(lettura.fatture, 'cedente');
       avv.style.display = 'block';
       avv.appendChild(el('div', {text: 'Attenzione: ' + nonRiconosciute + ' fatture non riguardano la P.IVA ' + pivaAzienda() + ' e NON vengono importate. Controlla di aver scaricato lo ZIP dell\'azienda giusta.'}));
-      if(sug){
-        avv.appendChild(el('div', {text: 'Nello ZIP la P.IVA piu\' frequente e\' ' + sug.piva + ' (' + sug.nome + ').'}));
-        var bUsa = el('button', {class:'go secondary', type:'button', text:'Usa la P.IVA ' + sug.piva + ' e ricarica'});
+      avv.appendChild(el('div', {text: 'Scegli la P.IVA solo se sai quale e\' la tua azienda:'}));
+      function bottone(sug, testo){
+        var bUsa = el('button', {class:'go secondary', type:'button', text: testo + ': ' + sug.piva + ' (' + sug.nome + ', ' + sug.n + ' fatture)'});
+        bUsa.style.marginRight = '8px'; bUsa.style.marginTop = '6px';
         bUsa.addEventListener('click', function(){ document.getElementById('pivaAzienda').value = sug.piva; caricaAnteprima(); });
         avv.appendChild(bUsa);
       }
+      if(sugRic) bottone(sugRic, 'Fatture RICEVUTE (acquisti) di');
+      if(sugEm && (!sugRic || sugEm.piva !== sugRic.piva)) bottone(sugEm, 'Fatture EMESSE (vendite) di');
     } else if(errorilettura.length){
       msg.className = 'msg err';
       msg.textContent = 'Attenzione: ' + errorilettura.length + ' file non letti (' + errorilettura.slice(0, 2).join(' · ') + ')';
