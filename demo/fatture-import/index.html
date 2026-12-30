@@ -181,9 +181,10 @@
 </script>
 <script>
 // ===== CONFIGURA QUI =====
-var FUNCTION_URL = 'https://prima-nota-api-demo.iruiasan123.workers.dev/';
+var FUNCTION_URL = 'https://prima-nota-api.iruiasan123.workers.dev/';
 var PIVA_AZIENDA = '02027860895';   // P.IVA predefinita dell'azienda (EDILSAGONE SRL): serve a capire se la fattura e' di acquisto o di vendita. Si puo' cambiare anche dalla pagina.
-var CATEGORIE = ['Materie Prime','Servizi Variabili','Servizi Fissi','Stipendi','Beni Strumentali','Oneri Finanziari'];
+var CATEGORIE_ACQ = ['Materie Prime','Servizi Variabili','Servizi Fissi','Stipendi','Beni Strumentali','Oneri Finanziari'];
+var CATEGORIE_VEN = ['Prodotto','Servizio','Bene Strumentale','Ricavo Accessorio'];
 var ALIQUOTE_GESTITE = [4, 5, 10, 22, 0];
 var DIM_GRUPPO = 10;                // fatture scritte per ogni chiamata al Worker
 var MAX_LINEE_GRUPPO = 150;         // righe di dettaglio massime per ogni chiamata (limite sottorichieste Cloudflare)
@@ -526,6 +527,7 @@ function aggiornaRiepilogo(){
   impAcq.forEach(function(r){ if(!r.fornitoreId) nuoviForn[chiaveFornitore(r)] = true; });
   impVen.forEach(function(r){ if(!r.fornitoreId) nuoviCli[chiaveFornitore(r)] = true; });
   var senzaCat = impAcq.filter(function(r){ return !r.categoria; }).length;
+  var senzaCatVen = impVen.filter(function(r){ return !r.categoria; }).length;
   function totali(lista){ var i = 0, v = 0; lista.forEach(function(r){ i += r.imponibile; v += r.iva; }); return { imp: i, iva: v }; }
 
   var s = document.getElementById('summary');
@@ -534,6 +536,7 @@ function aggiornaRiepilogo(){
   if(Object.keys(nuoviForn).length) s.appendChild(el('span', {class:'pill ok', text: Object.keys(nuoviForn).length + ' fornitori nuovi da creare'}));
   if(Object.keys(nuoviCli).length) s.appendChild(el('span', {class:'pill ok', text: Object.keys(nuoviCli).length + ' clienti nuovi da creare'}));
   if(senzaCat) s.appendChild(el('span', {class:'pill warn', text: senzaCat + ' acquisti senza categoria'}));
+  if(senzaCatVen) s.appendChild(el('span', {class:'pill warn', text: senzaCatVen + ' vendite senza categoria'}));
   if(escluse) s.appendChild(el('span', {class:'pill neutral', text: escluse + ' escluse da te'}));
   if(gia) s.appendChild(el('span', {class:'pill warn', text: gia + ' già presenti (saltate)'}));
   if(estranee) s.appendChild(el('span', {class:'pill err', text: estranee + ' di un\'altra P.IVA (saltate)'}));
@@ -612,9 +615,8 @@ function disegnaTabella(){
         inDesc.classList.toggle('modificato', r.descrizione !== r.orig.descrizione);
       });
       var sel = el('select');
-      if(r.direzione === 'vendita'){ catTd.textContent = '—'; }
       sel.appendChild(el('option', {value:'', text:'— scegli —'}));
-      CATEGORIE.forEach(function(c){ sel.appendChild(el('option', {value:c, text:c})); });
+      (r.direzione === 'vendita' ? CATEGORIE_VEN : CATEGORIE_ACQ).forEach(function(c){ sel.appendChild(el('option', {value:c, text:c})); });
       sel.value = r.categoria || '';
       sel.classList.toggle('invalido', !r.categoria);
       sel.addEventListener('change', function(){
@@ -623,8 +625,8 @@ function disegnaTabella(){
         sel.classList.toggle('invalido', !r.categoria);
         aggiornaRiepilogo();
       });
-      if(r.direzione !== 'vendita') catTd.appendChild(sel);
-      if(r.origineCategoria !== 'nessuna') catTd.appendChild(el('span', {class:'sub', text:'Proposta da ' + r.origineCategoria}));
+      catTd.appendChild(sel);
+      if(r.origineCategoria !== 'nessuna') catTd.appendChild(el('span', {class:'sub', text:'Proposta da ' + (r.direzione === 'vendita' ? r.origineCategoria.replace('fornitore','cliente') : r.origineCategoria)}));
 
       var chk = el('input', {type:'checkbox'});
       chk.addEventListener('change', function(){ r.escluso = chk.checked; aggiornaRiga(); aggiornaRiepilogo(); });
@@ -658,6 +660,7 @@ function disegnaTabella(){
       statoTd.appendChild(el('br'));
       statoTd.appendChild(btnDett);
       var cella = el('td', {colSpan: 12});
+      cella.appendChild(el('div', {class:'sub', text:'File XML: ' + (r.f.nomeFile || '—')}));
       var tab = el('table');
       var thead = el('thead');
       var htr = el('tr');
@@ -728,8 +731,8 @@ async function confermaImport(){
         var k = chiaveFornitore(r);
         if(!r.fornitoreId){
           if(!nuoviPerChiave[k]) nuoviPerChiave[k] = { chiave: k, nome: r.fornitoreNome.trim(), piva: normPiva(r.piva), categoria: '' };
-          if(tipo === 'acquisto' && r.categoria) nuoviPerChiave[k].categoria = r.categoria;
-        } else if(tipo === 'acquisto' && r.categoria && r.categoria !== r.categoriaDefaultFornitore){
+          if(r.categoria) nuoviPerChiave[k].categoria = r.categoria;
+        } else if(r.categoria && r.categoria !== r.categoriaDefaultFornitore){
           aggiornaPerId[r.fornitoreId] = { id: r.fornitoreId, categoria: r.categoria };
         }
       });
@@ -750,8 +753,8 @@ async function confermaImport(){
       // 2) fatture, a gruppi
       var pronte = righeTipo.map(function(r){
         return {
-          data: r.data, numero: r.numero.trim(), descrizione: r.descrizione, idSdi: r.f.idSdi,
-          categoria: tipo === 'acquisto' ? r.categoria : '', fornitoreId: r.fornitoreId || mappa[chiaveFornitore(r)],
+          data: r.data, numero: r.numero.trim(), descrizione: r.descrizione, idSdi: r.f.idSdi, nomeFile: r.f.nomeFile || '',
+          categoria: r.categoria || '', fornitoreId: r.fornitoreId || mappa[chiaveFornitore(r)],
           fornitoreNome: r.fornitoreNome,
           righe: r.f.righeIva.map(function(x){ return { aliquota: x.aliquota, imponibile: x.imponibile }; }),
           linee: (r.f.linee || []).map(function(l, n){
