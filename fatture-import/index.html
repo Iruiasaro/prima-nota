@@ -2,292 +2,830 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Import Fatture</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Segoe UI',Arial,sans-serif;background:#0d1f33;padding:20px;color:#e8f0f7}
-.card{background:#1e3a5f;border-radius:12px;padding:28px;max-width:900px;margin:0 auto;border:0.5px solid #2d5986}
-h2{font-size:1.3rem;color:#e8f0f7;margin-bottom:4px}
-.sub{color:#94afc8;font-size:.88rem;margin-bottom:20px}
-label{display:block;font-size:.75rem;font-weight:600;color:#94afc8;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
-input[type=date],input[type=text]{width:100%;padding:9px 11px;border:1px solid #2d5986;border-radius:8px;font-size:.93rem;outline:none;color:#e8f0f7;margin-bottom:14px;background:#0d1f33}
-input:focus{border-color:#4a7fa5}
-.pbs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}
-.pb{padding:7px 14px;border:1px solid #2d5986;background:#0d1f33;border-radius:7px;cursor:pointer;font-size:.82rem;font-weight:500;color:#94afc8}
-.pb:hover,.pb.active{border-color:#4a7fa5;background:#2d5986;color:#e8f0f7}
-.dr{display:flex;gap:10px}
-.dr>div{flex:1}
-.stats{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-.stat{flex:1;min-width:90px;text-align:center;background:#0d1f33;border-radius:9px;padding:10px 6px;border:1px solid #2d5986}
-.sv{font-size:.88rem;font-weight:700;color:#e8f0f7}.sl{font-size:.65rem;color:#94afc8;margin-top:3px;text-transform:uppercase}
-.red{color:#fc8181}.green{color:#68d391}.blue{color:#63b3ed}.orange{color:#f6ad55}
-.preview{display:none;margin-bottom:14px}
-.preview.show{display:block}
-.ptitle{font-size:.75rem;font-weight:600;color:#94afc8;text-transform:uppercase;margin-bottom:8px}
-.view-toggle{display:flex;gap:8px;margin-bottom:12px}
-.vt{padding:6px 14px;border:1px solid #2d5986;background:#0d1f33;border-radius:7px;cursor:pointer;font-size:.78rem;font-weight:500;color:#94afc8}
-.vt.active{background:#2d5986;color:#e8f0f7;border-color:#4a7fa5}
-.tw{overflow-x:auto;border-radius:8px;border:1px solid #2d5986}
-table{width:100%;border-collapse:collapse;font-size:.8rem}
-thead th{background:#0d1f33;color:#94afc8;padding:8px 10px;text-align:left;font-size:.72rem;white-space:nowrap;border-bottom:1px solid #2d5986}
-tbody td{padding:7px 12px;border-bottom:1px solid #2d5986;color:#e8f0f7;background:#1e3a5f}
-tbody tr:hover td{background:#2d5986}
-.dgr td{background:#0d1f33;font-weight:700;font-size:.75rem;padding:5px 10px;color:#94afc8}
-.str td{background:#162d47;font-weight:600;font-size:.75rem;border-top:1px solid #2d5986;color:#94afc8}
-.ttr td{background:#0d1f33;color:#e8f0f7;font-weight:700;padding:8px 10px;border-top:1px solid #2d5986}
-.ttot td{background:#0a1929;color:#68d391;font-weight:700;padding:10px;border-top:2px solid #2d5986;font-size:.85rem}
-.badge{display:inline-block;padding:1px 7px;border-radius:9px;font-size:.7rem;font-weight:600}
-.bA{background:#742a2a;color:#fc8181}.bV{background:#1c4532;color:#68d391}.bC{background:#1a365d;color:#63b3ed}
-.num{text-align:right;font-family:monospace}
-.b1{width:100%;padding:10px;background:#0d1f33;color:#94afc8;border:1px solid #2d5986;border-radius:9px;font-size:.93rem;font-weight:600;cursor:pointer;margin-bottom:8px}
-.b1:hover{background:#2d5986;color:#e8f0f7}
-.btn-row{display:flex;gap:10px;margin-bottom:0}
-.b2{flex:1;padding:13px;background:linear-gradient(135deg,#2d5986,#4a7fa5);color:white;border:none;border-radius:9px;font-size:.95rem;font-weight:600;cursor:pointer}
-.b2:hover{opacity:.9}.b2:disabled{opacity:.5;cursor:not-allowed}
-.b2.completo{background:linear-gradient(135deg,#276749,#38a169)}
-.msg{text-align:center;padding:11px;border-radius:8px;font-size:.88rem;margin-top:10px;display:none}
-.msg.L{display:block;background:#1a365d;color:#63b3ed}
-.msg.E{display:block;background:#742a2a;color:#fc8181}
-.msg.S{display:block;background:#1c4532;color:#68d391}
-.sp{display:inline-block;width:13px;height:13px;border:2px solid #ffffff50;border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:4px}
-@keyframes spin{to{transform:rotate(360deg)}}
-.em{text-align:center;padding:26px;color:#4a7fa5}
+  :root{
+    --bg:#0f1115; --panel:#181b22; --panel-2:#20242e; --border:#2a2f3a;
+    --text:#e9edf5; --muted:#8b93a7; --accent:#4f8cff;
+    --up:#3ecf8e; --down:#ef5d6f; --warn:#e8b64c; --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);padding:24px 16px 60px;}
+  .wrap{max-width:1300px;margin:0 auto;}
+  .section-title{font-size:15px;font-weight:700;letter-spacing:.04em;color:var(--muted);margin:0 0 10px;}
+  .controls{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:20px;}
+  .dropzone{border:2px dashed var(--border);border-radius:10px;padding:28px;text-align:center;color:var(--muted);cursor:pointer;margin-bottom:14px;}
+  .dropzone.drag{border-color:var(--accent);color:var(--text);}
+  input[type=file]{display:none;}
+  .go{background:var(--accent);border:none;color:#fff;padding:9px 20px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;}
+  .go:disabled{opacity:.5;cursor:default;}
+  .go.secondary{background:var(--panel-2);border:1px solid var(--border);}
+
+  .summary{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 6px;}
+  .pill{padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;}
+  .pill.ok{background:rgba(62,207,142,.12);color:var(--up);}
+  .pill.warn{background:rgba(232,182,76,.12);color:var(--warn);}
+  .pill.err{background:rgba(239,93,111,.12);color:var(--down);}
+  .pill.neutral{background:rgba(139,147,167,.12);color:var(--muted);}
+  .hint{color:var(--muted);font-size:12px;margin:0 0 6px;}
+
+  .scroll{overflow-x:auto;border:1px solid var(--border);border-radius:10px;}
+  td.desc-fissa{max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top;}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;background:var(--panel);white-space:nowrap;}
+  td.num{text-align:right;white-space:nowrap;}
+  tr.dup,tr.saltata{opacity:.5;}
+  tr.escluso td{opacity:.4;}
+  tr.escluso td.chk,tr.escluso td.stato{opacity:1;}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;margin:1px 2px 1px 0;white-space:nowrap;}
+  .tag.dup{background:rgba(232,182,76,.15);color:var(--warn);}
+  .tag.scarto{background:rgba(239,93,111,.15);color:var(--down);}
+  .tag.nuovo{background:rgba(62,207,142,.15);color:var(--up);}
+  .tag.escl{background:rgba(139,147,167,.18);color:var(--muted);}
+  .tag.info{background:rgba(79,140,255,.15);color:var(--accent);}
+  .sub{display:block;color:var(--muted);font-size:11px;margin-top:3px;}
+
+  td input[type=date], td input[type=text], td select{
+    background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+    padding:5px 7px;border-radius:6px;font-size:13px;font-family:inherit;
+  }
+  td input[type=text].w-num{width:110px;}
+  td input[type=text].w-forn{width:190px;}
+  td input[type=text].w-desc{width:260px;}
+  td select{min-width:140px;}
+  td input.modificato, td select.modificato{border-color:var(--warn);}
+  td input.invalido, td select.invalido{border-color:var(--down);}
+  td.chk input{width:16px;height:16px;cursor:pointer;}
+
+  .btn-det{background:none;border:1px solid var(--border);color:var(--accent);font-size:11px;padding:2px 8px;border-radius:10px;cursor:pointer;margin-top:4px;}
+  tr.dettaglio td{background:var(--panel-2);padding:10px 14px;}
+  tr.dettaglio table{width:auto;min-width:60%;margin:0;}
+  tr.dettaglio th{position:static;background:transparent;}
+  tr.dettaglio td.cella{padding:5px 10px;}
+  .avviso-box{background:rgba(239,93,111,.10);border:1px solid var(--down);color:var(--text);border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:6px;}
+  .avviso-box .go{margin-top:8px;display:inline-block;}
+  .azienda{margin-left:18px;font-size:12px;color:var(--muted);}
+  .azienda input{background:var(--panel-2);border:1px solid var(--border);color:var(--text);padding:5px 7px;border-radius:6px;font-size:13px;width:150px;margin-left:6px;}
+  .msg{color:var(--muted);font-size:13px;margin-top:16px;text-align:center;}
+  .err{color:var(--down);}
+  .actions{margin-top:18px;display:flex;gap:10px;}
 </style>
 </head>
 <body>
-<div class="card">
-  <h2>&#128203; Genera Prima Nota</h2>
-  <p class="sub">Seleziona il periodo e scarica il PDF &mdash; Urzetti Consulting</p>
-  <div class="pbs">
-    <button class="pb" onclick="sp('today',this)">Oggi</button>
-    <button class="pb" onclick="sp('week',this)">Questa settimana</button>
-    <button class="pb" onclick="sp('month',this)">Questo mese</button>
-    <button class="pb" onclick="sp('lastmonth',this)">Mese scorso</button>
-    <button class="pb" onclick="sp('year',this)">Quest'anno</button>
-    <button class="pb" onclick="sp('x',this)">Personalizzato</button>
-  </div>
-  <div class="dr">
-    <div><label>Data inizio</label><input type="date" id="df"></div>
-    <div><label>Data fine</label><input type="date" id="dt"></div>
-  </div>
-  <div class="stats" id="stats" style="display:none">
-    <div class="stat"><div class="sv" id="s1">-</div><div class="sl">Movimenti</div></div>
-    <div class="stat"><div class="sv red" id="s2">-</div><div class="sl">Totale Dare</div></div>
-    <div class="stat"><div class="sv blue" id="s6">-</div><div class="sl">IVA Credito</div></div>
-    <div class="stat"><div class="sv green" id="s3">-</div><div class="sl">Totale Avere</div></div>
-    <div class="stat"><div class="sv orange" id="s4">-</div><div class="sl">IVA Debito</div></div>
-    <div class="stat"><div class="sv" id="s5">-</div><div class="sl">Saldo Ivato</div></div>
-  </div>
-  <div class="preview" id="prev">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <div class="ptitle">Anteprima movimenti</div>
-      <div class="view-toggle">
-        <button class="vt active" id="vt-semplice" onclick="setView('semplice',this)">Semplificata</button>
-        <button class="vt" id="vt-completa" onclick="setView('completa',this)">Completa</button>
-      </div>
+<div class="wrap">
+  <p class="section-title">IMPORT FATTURE (ZIP AGENZIA ENTRATE)</p>
+
+  <div class="controls">
+    <div class="dropzone" id="dropzone">
+      Trascina qui il file ZIP scaricato dal portale "Fatture e Corrispettivi" (fatture ricevute o emesse),<br>
+      oppure clicca per selezionarlo
     </div>
-    <div class="tw" id="tw"></div>
+    <input type="file" id="fileInput" accept=".zip">
+    <button class="go" id="btnAnteprima" disabled>Carica anteprima</button>
+    <span class="azienda"><label for="pivaAzienda">P.IVA dell'azienda:</label>
+      <input type="text" id="pivaAzienda" value="02027860895" maxlength="16"></span>
   </div>
-  <button class="b1" onclick="ant()">&#128269; Carica anteprima</button>
-  <div class="btn-row">
-    <button class="b2" id="bg-sempl" onclick="gen('semplice')">&#128196; PDF Semplificato</button>
-    <button class="b2 completo" id="bg-compl" onclick="gen('completo')">&#128196; PDF Completo</button>
+
+  <div id="risultato" style="display:none;">
+    <div id="avviso" class="avviso-box" style="display:none;"></div>
+    <div class="summary" id="summary"></div>
+    <p class="hint">Controlla i dati e correggi quello che serve: data, numero, descrizione, nome del fornitore (solo per i nuovi) e <b>categoria</b>. I valori modificati hanno il bordo giallo. Spunta "Escludi" per saltare una fattura. Gli importi (imponibile e IVA) arrivano dal file XML e non si modificano qui.</p>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Stato</th><th>Escludi</th><th>Data</th><th>N. fattura</th><th>Fornitore / Cliente</th><th>P.IVA</th><th>Descrizione</th><th>Categoria</th><th>Imponibile</th><th>IVA</th><th>Tot. documento</th><th>Avvisi</th></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button class="go" id="btnConferma">Conferma importazione</button>
+      <button class="go secondary" id="btnAnnulla">Annulla</button>
+    </div>
   </div>
+
   <div class="msg" id="msg"></div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-var ef=function(v){return v===0?'':v.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});};
-var fmt=function(d){return d.toISOString().split('T')[0];};
-var fmtData=function(d){if(!d)return'';var p=d.split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:d;};
-var vistaAttuale='semplice';
-window.ultimiRecs=[];
+// Estrae il contenuto (l'XML) da una busta firmata CAdES (.p7m), senza verificare la firma.
+// Il file arriva dal portale dell'Agenzia delle Entrate, quindi serve solo il contenuto.
+// Parser ASN.1/BER minimale: ContentInfo -> SignedData -> encapContentInfo -> eContent.
+(function (root) {
+  function leggiTLV(buf, pos) {
+    var start = pos;
+    var b = buf[pos++];
+    var classe = b >> 6, costruito = (b & 0x20) !== 0, tag = b & 0x1f;
+    if (tag === 0x1f) { tag = 0; var x; do { x = buf[pos++]; tag = (tag << 7) | (x & 0x7f); } while (x & 0x80); }
+    var l = buf[pos++], len, indefinita = false;
+    if (l === 0x80) { indefinita = true; len = -1; }
+    else if (l & 0x80) { var n = l & 0x7f; len = 0; for (var i = 0; i < n; i++) len = len * 256 + buf[pos++]; }
+    else len = l;
+    return { classe: classe, costruito: costruito, tag: tag, len: len, indefinita: indefinita, ini: pos, start: start };
+  }
+  // elenca i figli di un nodo costruito
+  function figli(buf, n) {
+    var out = [], pos = n.ini;
+    while (true) {
+      if (n.indefinita) {
+        if (buf[pos] === 0 && buf[pos + 1] === 0) { n.fine = pos + 2; break; }
+      } else if (pos >= n.ini + n.len) { n.fine = pos; break; }
+      var c = leggiTLV(buf, pos);
+      var fine = fineNodo(buf, c);
+      c.fine = fine; out.push(c); pos = fine;
+    }
+    return out;
+  }
+  function fineNodo(buf, n) {
+    if (!n.indefinita) return n.ini + n.len;
+    if (n.fine) return n.fine;
+    var pos = n.ini;
+    while (!(buf[pos] === 0 && buf[pos + 1] === 0)) { var c = leggiTLV(buf, pos); pos = fineNodo(buf, c); }
+    n.fine = pos + 2; return n.fine;
+  }
+  // concatena i byte di un OCTET STRING (anche "a pezzi" se costruito)
+  function bytesOctet(buf, n, out) {
+    if (!n.costruito) { out.push(buf.subarray(n.ini, n.ini + n.len)); return; }
+    figli(buf, n).forEach(function (c) { bytesOctet(buf, c, out); });
+  }
+  function estraiContenuto(buf) {
+    var ci = leggiTLV(buf, 0);                 // ContentInfo SEQUENCE
+    var ciF = figli(buf, ci);                   // [OID, [0] content]
+    var cont0 = ciF[1];                         // [0] EXPLICIT
+    var sd = figli(buf, cont0)[0];              // SignedData SEQUENCE
+    var sdF = figli(buf, sd);                   // version, digestAlgs, encapContentInfo, ...
+    var enc = sdF[2];                           // encapContentInfo SEQUENCE
+    var encF = figli(buf, enc);                 // [OID, [0] eContent]
+    if (encF.length < 2) throw new Error('Nessun contenuto nel file firmato');
+    var e0 = figli(buf, encF[1])[0];            // OCTET STRING
+    var parti = []; bytesOctet(buf, e0, parti);
+    var tot = 0; parti.forEach(function (p) { tot += p.length; });
+    var out = new Uint8Array(tot), o = 0;
+    parti.forEach(function (p) { out.set(p, o); o += p.length; });
+    return out;
+  }
+  // Restituisce il testo XML di una fattura da un file .p7m oppure .xml (Uint8Array)
+  function xmlDaFile(bytes) {
+    var inizio = String.fromCharCode.apply(null, bytes.subarray(0, 5));
+    var dati = (inizio.indexOf('<?xml') === 0 || bytes[0] === 0xEF || bytes[0] === 0x3C) ? bytes : estraiContenuto(bytes);
+    var testo = new TextDecoder('utf-8').decode(dati);
+    return testo.charCodeAt(0) === 0xFEFF ? testo.slice(1) : testo;
+  }
+  root.xmlDaFile = xmlDaFile;
+  if (typeof module !== 'undefined') module.exports = { xmlDaFile: xmlDaFile };
+})(typeof window !== 'undefined' ? window : globalThis);
 
-function setView(v,btn){vistaAttuale=v;document.querySelectorAll('.vt').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');if(window.ultimiRecs.length)rend(window.ultimiRecs);}
+</script>
+<script>
+// ===== CONFIGURA QUI =====
+var FUNCTION_URL = 'https://prima-nota-api.iruiasan123.workers.dev/';
+var PIVA_AZIENDA = '02027860895';   // P.IVA predefinita dell'azienda (EDILSAGONE SRL): serve a capire se la fattura e' di acquisto o di vendita. Si puo' cambiare anche dalla pagina.
+var CATEGORIE_ACQ = ['Materie Prime','Servizi Variabili','Servizi Fissi','Stipendi','Beni Strumentali','Oneri Finanziari','Acquisti Accessori','Ammortamenti'];
+var CATEGORIE_VEN = ['Prodotto','Servizio','Bene Strumentale','Ricavo Accessorio'];
+var ALIQUOTE_GESTITE = [4, 5, 10, 22, 0];
+var DIM_GRUPPO = 10;                // fatture scritte per ogni chiamata al Worker
+var MAX_LINEE_GRUPPO = 150;         // righe di dettaglio massime per ogni chiamata (limite sottorichieste Cloudflare)
+// ==========================
 
-function sp(p,btn){
-  document.querySelectorAll('.pb').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');
-  var now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,d=now.getDate();
-  var offset=now.getTimezoneOffset();
-  if(offset<0){var fixed=new Date(now.getTime()-offset*60000);y=fixed.getFullYear();m=fixed.getMonth()+1;d=fixed.getDate();}
-  var pad=function(n){return n<10?'0'+n:String(n);};
-  var f,to;to=y+'-'+pad(m)+'-'+pad(d);
-  if(p==='today'){f=to;}
-  else if(p==='week'){var wd=now.getDay()===0?6:now.getDay()-1;var mon=new Date(now);mon.setDate(d-wd);f=mon.getFullYear()+'-'+pad(mon.getMonth()+1)+'-'+pad(mon.getDate());}
-  else if(p==='month'){f=y+'-'+pad(m)+'-01';}
-  else if(p==='lastmonth'){var lm=m===1?12:m-1;var ly=m===1?y-1:y;var lastDay=new Date(y,m-1,0).getDate();f=ly+'-'+pad(lm)+'-01';to=ly+'-'+pad(lm)+'-'+pad(lastDay);}
-  else if(p==='year'){f=y+'-01-01';}
-  else return;
-  document.getElementById('df').value=f;document.getElementById('dt').value=to;
+var zipFile = null;
+var righe = [];          // una per fattura
+var errorilettura = [];  // file che non si sono riusciti a leggere
+
+function fmtEuro(n){ return n.toLocaleString('it-IT',{style:'currency',currency:'EUR'}); }
+function arrotonda2(n){ return Math.round(n * 100) / 100; }
+function normPiva(s){
+  var v = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if(/^IT\d{11}$/.test(v)) v = v.slice(2);
+  return v;
+}
+function el(tag, props, children){
+  var e = document.createElement(tag);
+  if(props){ Object.keys(props).forEach(function(k){
+    if(k === 'text') e.textContent = props[k];
+    else if(k === 'class') e.className = props[k];
+    else e[k] = props[k];
+  }); }
+  (children || []).forEach(function(c){ e.appendChild(c); });
+  return e;
 }
 
-async function fr(f,to){
-  var r=await fetch('https://prima-nota-api.iruiasan123.workers.dev/?from='+f+'&to='+to);
-  if(!r.ok){var e=await r.json().catch(function(){return{};});throw new Error(e.error||('Errore '+r.status));}
-  var all=await r.json();
-  return all.map(function(r){return{data:r.fields['Data']||'',desc:r.fields['Descrizione']||'',tipo:r.fields['Tipo']||'',dare:parseFloat(r.fields['DARE']||0),avere:parseFloat(r.fields['AVERE']||0),ivaCredito:parseFloat(r.fields['IVA_DEBITO']||0),ivaDebito:parseFloat(r.fields['IVA_CREDITO']||0),righe:r.fields['_righe']||[],isDare:r.fields['_isDare']||false};});
+// ---------- lettura XML FatturaPA ----------
+function figlio(n, nome){
+  if(!n) return null;
+  for(var i = 0; i < n.children.length; i++){ if(n.children[i].localName === nome) return n.children[i]; }
+  return null;
+}
+function percorso(n, path){
+  var cur = n, parti = path.split('/');
+  for(var i = 0; i < parti.length && cur; i++) cur = figlio(cur, parti[i]);
+  return cur;
+}
+function testo(n, path){ var x = percorso(n, path); return x ? x.textContent.trim() : ''; }
+function tutti(n, nome){
+  var out = [];
+  if(!n) return out;
+  for(var i = 0; i < n.children.length; i++){ if(n.children[i].localName === nome) out.push(n.children[i]); }
+  return out;
+}
+function arrotonda3(v){ return Math.round(v * 1000) / 1000; }
+function numero(s){ var v = parseFloat(String(s).replace(',', '.')); return isFinite(v) ? v : 0; }
+
+function leggiMeta(xmlTesto){
+  var out = {};
+  var doc = new DOMParser().parseFromString(xmlTesto, 'application/xml');
+  var items = doc.getElementsByTagName('metadato');
+  for(var i = 0; i < items.length; i++){
+    var nome = '', valore = '';
+    for(var j = 0; j < items[i].children.length; j++){
+      if(items[i].children[j].localName === 'nome') nome = items[i].children[j].textContent.trim();
+      if(items[i].children[j].localName === 'valore') valore = items[i].children[j].textContent.trim();
+    }
+    if(nome) out[nome] = valore;
+  }
+  return out;
 }
 
-function bc(t){return t==='Acquisto'?'bA':t==='Vendita'?'bV':'bC';}
-
-function rendSemplice(recs,bd){
-  var h='<table><thead><tr><th>Data</th><th>Tipo</th><th style="text-align:right">Dare</th><th style="text-align:right">IVA Credito</th><th style="text-align:right">Avere</th><th style="text-align:right">IVA Debito</th></tr></thead><tbody>';
-  Object.keys(bd).sort().forEach(function(dt){
-    var rows=bd[dt],byTipo={};
-    rows.forEach(function(r){if(!byTipo[r.tipo])byTipo[r.tipo]={dare:0,avere:0,ivaC:0,ivaD:0};byTipo[r.tipo].dare+=r.dare;byTipo[r.tipo].avere+=r.avere;byTipo[r.tipo].ivaC+=r.ivaCredito;byTipo[r.tipo].ivaD+=r.ivaDebito;});
-    var dD=0,dA=0,dIC=0,dID=0;rows.forEach(function(r){dD+=r.dare;dA+=r.avere;dIC+=r.ivaCredito;dID+=r.ivaDebito;});
-    h+='<tr class="dgr"><td colspan="6">\uD83D\uDCC5 '+fmtData(dt)+'</td></tr>';
-    Object.keys(byTipo).forEach(function(tipo){var t=byTipo[tipo];h+='<tr><td>'+fmtData(dt)+'</td><td><span class="badge '+bc(tipo)+'">'+tipo+'</span></td><td class="num">'+(t.dare?ef(t.dare):'')+'</td><td class="num" style="color:#63b3ed">'+(t.ivaC?ef(t.ivaC):'')+'</td><td class="num">'+(t.avere?ef(t.avere):'')+'</td><td class="num" style="color:#f6ad55">'+(t.ivaD?ef(t.ivaD):'')+'</td></tr>';});
-    h+='<tr class="str"><td colspan="2" style="text-align:right;padding-right:8px">Subtotale '+fmtData(dt)+'</td><td class="num">'+(dD?ef(dD):'')+'</td><td class="num">'+(dIC?ef(dIC):'')+'</td><td class="num">'+(dA?ef(dA):'')+'</td><td class="num">'+(dID?ef(dID):'')+'</td></tr>';
-  });
-  return h;
+function nomeSoggetto(dati){
+  var den = testo(dati, 'Anagrafica/Denominazione');
+  if(den) return den;
+  return (testo(dati, 'Anagrafica/Nome') + ' ' + testo(dati, 'Anagrafica/Cognome')).trim();
 }
 
-function rendCompleta(recs,bd){
-  var h='<table><thead><tr><th>Data</th><th>Tipo</th><th>Aliquota</th><th style="text-align:right">Dare</th><th style="text-align:right">IVA Credito</th><th style="text-align:right">Avere</th><th style="text-align:right">IVA Debito</th></tr></thead><tbody>';
-  Object.keys(bd).sort().forEach(function(dt){
-    var rows=bd[dt],dD=0,dA=0,dIC=0,dID=0;rows.forEach(function(r){dD+=r.dare;dA+=r.avere;dIC+=r.ivaCredito;dID+=r.ivaDebito;});
-    h+='<tr class="dgr"><td colspan="7">\uD83D\uDCC5 '+fmtData(dt)+'</td></tr>';
-    rows.forEach(function(r){
-      if(r.righe&&r.righe.length>0){r.righe.forEach(function(riga){var dare=r.isDare?riga.imponibile:0,avere=r.isDare?0:riga.imponibile,ivaC=r.isDare?riga.iva:0,ivaD=r.isDare?0:riga.iva;h+='<tr><td>'+fmtData(r.data)+'</td><td><span class="badge '+bc(r.tipo)+'">'+r.tipo+'</span></td><td style="color:#94afc8;font-size:.75rem;">'+(riga.aliquota||'-')+'</td><td class="num">'+(dare?ef(dare):'')+'</td><td class="num" style="color:#63b3ed">'+(ivaC?ef(ivaC):'')+'</td><td class="num">'+(avere?ef(avere):'')+'</td><td class="num" style="color:#f6ad55">'+(ivaD?ef(ivaD):'')+'</td></tr>';});}
-      else{h+='<tr><td>'+fmtData(r.data)+'</td><td><span class="badge '+bc(r.tipo)+'">'+r.tipo+'</span></td><td>-</td><td class="num">'+(r.dare?ef(r.dare):'')+'</td><td class="num" style="color:#63b3ed">'+(r.ivaCredito?ef(r.ivaCredito):'')+'</td><td class="num">'+(r.avere?ef(r.avere):'')+'</td><td class="num" style="color:#f6ad55">'+(r.ivaDebito?ef(r.ivaDebito):'')+'</td></tr>';}
+// Restituisce un array di fatture (un file puo' contenerne piu' di una)
+function leggiFattura(xmlTesto, nomeFile, meta){
+  var doc = new DOMParser().parseFromString(xmlTesto, 'application/xml');
+  if(doc.getElementsByTagName('parsererror').length) throw new Error('XML non valido');
+  var root = doc.documentElement;
+  var header = figlio(root, 'FatturaElettronicaHeader');
+  var ced = percorso(header, 'CedentePrestatore/DatiAnagrafici');
+  var ces = percorso(header, 'CessionarioCommittente/DatiAnagrafici');
+
+  var cedente = { piva: testo(ced, 'IdFiscaleIVA/IdCodice'), cf: testo(ced, 'CodiceFiscale'), nome: nomeSoggetto(ced) };
+  var cessionario = { piva: testo(ces, 'IdFiscaleIVA/IdCodice'), cf: testo(ces, 'CodiceFiscale'), nome: nomeSoggetto(ces) };
+
+  var corpi = tutti(root, 'FatturaElettronicaBody');
+  var out = [];
+  corpi.forEach(function(corpo, idx){
+    var dg = percorso(corpo, 'DatiGenerali/DatiGeneraliDocumento');
+    var dbs = figlio(corpo, 'DatiBeniServizi');
+
+    var descr = [];
+    tutti(dbs, 'DettaglioLinee').forEach(function(l){
+      var d = testo(l, 'Descrizione');
+      if(d && descr.indexOf(d) === -1) descr.push(d);
     });
-    h+='<tr class="str"><td colspan="3" style="text-align:right;padding-right:8px">Subtotale '+fmtData(dt)+'</td><td class="num">'+(dD?ef(dD):'')+'</td><td class="num">'+(dIC?ef(dIC):'')+'</td><td class="num">'+(dA?ef(dA):'')+'</td><td class="num">'+(dID?ef(dID):'')+'</td></tr>';
-  });
-  return h;
-}
 
-function rend(recs){
-  window.ultimiRecs=recs;
-  var pv=document.getElementById('prev'),st=document.getElementById('stats');
-  if(!recs.length){pv.classList.add('show');document.getElementById('tw').innerHTML='<div class="em">Nessun movimento nel periodo.</div>';st.style.display='none';return;}
-  var tD=0,tA=0,tIC=0,tID=0;recs.forEach(function(r){tD+=r.dare;tA+=r.avere;tIC+=r.ivaCredito;tID+=r.ivaDebito;});
-  var saldoIvato=(tA+tID)-(tD+tIC);
-  st.style.display='flex';
-  document.getElementById('s1').textContent=recs.length;
-  document.getElementById('s2').textContent='\u20AC '+ef(tD);
-  document.getElementById('s6').textContent='\u20AC '+ef(tIC);
-  document.getElementById('s3').textContent='\u20AC '+ef(tA);
-  document.getElementById('s4').textContent='\u20AC '+ef(tID);
-  var se=document.getElementById('s5');var saldoMostrato=vistaAttuale==='semplice'?(tA-tD):saldoIvato;se.textContent=(saldoMostrato>=0?'+':'')+'\u20AC '+ef(saldoMostrato);se.className='sv '+(saldoMostrato>=0?'green':'red');se.nextElementSibling.textContent=vistaAttuale==='semplice'?'Saldo (IVA esclusa)':'Saldo Ivato';
-  var bd={};recs.forEach(function(r){if(!bd[r.data])bd[r.data]=[];bd[r.data].push(r);});
-  var cols=vistaAttuale==='semplice'?2:3;
-  var h=vistaAttuale==='semplice'?rendSemplice(recs,bd):rendCompleta(recs,bd);
-  var sempl=vistaAttuale==='semplice';
-  h+='</tbody><tfoot><tr class="ttr"><td colspan="'+cols+'">'+(sempl?'TOTALI IMPONIBILI (IVA ESCLUSA)':'TOTALI IMPONIBILI')+'</td><td class="num">'+ef(tD)+'</td><td class="num" style="color:#63b3ed">'+ef(tIC)+'</td><td class="num">'+ef(tA)+'</td><td class="num" style="color:#f6ad55">'+ef(tID)+'</td></tr>';
-  if(!sempl)h+='<tr class="ttot"><td colspan="'+cols+'">TOTALE IVATO</td><td class="num">\u20AC '+ef(tD+tIC)+'</td><td></td><td class="num">\u20AC '+ef(tA+tID)+'</td><td></td></tr>';
-  h+='</tfoot></table>';
-  if(sempl)h+='<div class="em" style="padding:10px 4px;font-size:.78rem;text-align:left">Vista semplificata: i totali Dare e Avere sono <b>al netto dell\'IVA</b>. L\'IVA &egrave; indicata a parte nelle colonne IVA Credito e IVA Debito.</div>';
-  pv.classList.add('show');document.getElementById('tw').innerHTML=h;
-}
-
-async function ant(){
-  var f=document.getElementById('df').value,to=document.getElementById('dt').value;
-  if(!f||!to){sm('E','Seleziona prima il periodo.');return;}
-  sm('L','<span class="sp"></span> Caricamento da Airtable...');
-  try{var r=await fr(f,to);hm();rend(r);}catch(e){sm('E','Errore: '+e.message);}
-}
-
-function genPDF(tipo, recs, f, to){
-  var tD=0,tA=0,tIC=0,tID=0;
-  recs.forEach(function(r){tD+=r.dare;tA+=r.avere;tIC+=r.ivaCredito;tID+=r.ivaDebito;});
-  var saldoIvato=(tA+tID)-(tD+tIC);
-  var bd={};recs.forEach(function(r){if(!bd[r.data])bd[r.data]=[];bd[r.data].push(r);});
-  var periodo=f===to?'Giorno '+fmtData(f):'Dal '+fmtData(f)+' al '+fmtData(to);
-
-  var doc=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-  var W=doc.internal.pageSize.getWidth();
-
-  // Header
-  doc.setFillColor(30,58,95);doc.rect(0,0,W,20,'F');
-  doc.setTextColor(255,255,255);doc.setFontSize(14);doc.setFont('helvetica','bold');
-  doc.text('PRIMA NOTA '+(tipo==='semplice'?'SEMPLIFICATA':'COMPLETA'),W/2,8,{align:'center'});
-  doc.setFontSize(9);doc.setFont('helvetica','normal');
-  doc.text('Urzetti Consulting  |  '+periodo+'  |  Generato il '+new Date().toLocaleDateString('it-IT'),W/2,15,{align:'center'});
-
-  // Tabella
-  var head, body=[];
-  if(tipo==='semplice'){
-    head=[['Data','Tipo','Dare','IVA Credito','Avere','IVA Debito']];
-    Object.keys(bd).sort().forEach(function(dt){
-      var rows=bd[dt],byTipo={};
-      rows.forEach(function(r){if(!byTipo[r.tipo])byTipo[r.tipo]={dare:0,avere:0,ivaC:0,ivaD:0};byTipo[r.tipo].dare+=r.dare;byTipo[r.tipo].avere+=r.avere;byTipo[r.tipo].ivaC+=r.ivaCredito;byTipo[r.tipo].ivaD+=r.ivaDebito;});
-      var dD=0,dA=0,dIC=0,dID=0;rows.forEach(function(r){dD+=r.dare;dA+=r.avere;dIC+=r.ivaCredito;dID+=r.ivaDebito;});
-      body.push([{content:fmtData(dt),colSpan:6,styles:{fillColor:[13,31,51],textColor:[148,175,200],fontStyle:'bold'}}]);
-      Object.keys(byTipo).forEach(function(tipo2){var t=byTipo[tipo2];body.push([fmtData(dt),tipo2,t.dare?ef(t.dare):'',t.ivaC?ef(t.ivaC):'',t.avere?ef(t.avere):'',t.ivaD?ef(t.ivaD):'']);});
-      body.push([{content:'Subtotale '+fmtData(dt),colSpan:2,styles:{fillColor:[22,45,71],fontStyle:'bold',halign:'right'}},ef(dD),ef(dIC),ef(dA),ef(dID)]);
+    var linee = tutti(dbs, 'DettaglioLinee').map(function(l){
+      return {
+        descrizione: testo(l, 'Descrizione'),
+        quantita: testo(l, 'Quantita'),
+        um: testo(l, 'UnitaMisura'),
+        prezzoUnitario: testo(l, 'PrezzoUnitario'),
+        prezzoTotale: testo(l, 'PrezzoTotale'),
+        aliquota: testo(l, 'AliquotaIVA'),
+        natura: testo(l, 'Natura')
+      };
     });
-    body.push([{content:'TOTALI IMPONIBILI (IVA ESCLUSA)',colSpan:2,styles:{fillColor:[13,31,51],textColor:[255,255,255],fontStyle:'bold'}},{content:ef(tD),styles:{fillColor:[13,31,51],textColor:[255,255,255],fontStyle:'bold'}},{content:ef(tIC),styles:{fillColor:[13,31,51],textColor:[99,179,237],fontStyle:'bold'}},{content:ef(tA),styles:{fillColor:[13,31,51],textColor:[255,255,255],fontStyle:'bold'}},{content:ef(tID),styles:{fillColor:[13,31,51],textColor:[246,173,85],fontStyle:'bold'}}]);
-    // vista semplificata: nessun totale ivato
-  } else {
-    head=[['Data','Tipo','Aliquota','Dare','IVA Credito','Avere','IVA Debito']];
-    Object.keys(bd).sort().forEach(function(dt){
-      var rows=bd[dt],dD=0,dA=0,dIC=0,dID=0;rows.forEach(function(r){dD+=r.dare;dA+=r.avere;dIC+=r.ivaCredito;dID+=r.ivaDebito;});
-      body.push([{content:fmtData(dt),colSpan:7,styles:{fillColor:[13,31,51],textColor:[148,175,200],fontStyle:'bold'}}]);
-      rows.forEach(function(r){
-        if(r.righe&&r.righe.length>0){r.righe.forEach(function(riga){var dare=r.isDare?riga.imponibile:0,avere=r.isDare?0:riga.imponibile,ivaC=r.isDare?riga.iva:0,ivaD=r.isDare?0:riga.iva;body.push([fmtData(r.data),r.tipo,riga.aliquota||'-',dare?ef(dare):'',ivaC?ef(ivaC):'',avere?ef(avere):'',ivaD?ef(ivaD):'']);});}
-        else{body.push([fmtData(r.data),r.tipo,'-',r.dare?ef(r.dare):'',r.ivaCredito?ef(r.ivaCredito):'',r.avere?ef(r.avere):'',r.ivaDebito?ef(r.ivaDebito):'']);}
+
+    var gruppi = {}, ordine = [];
+    tutti(dbs, 'DatiRiepilogo').forEach(function(rp){
+      var aliq = numero(testo(rp, 'AliquotaIVA'));
+      var chiave = String(Math.round(aliq * 100) / 100);
+      if(!gruppi[chiave]) { gruppi[chiave] = { aliquota: chiave, imponibile: 0, imposta: 0 }; ordine.push(chiave); }
+      gruppi[chiave].imponibile += numero(testo(rp, 'ImponibileImporto'));
+      gruppi[chiave].imposta += numero(testo(rp, 'Imposta'));
+    });
+
+    // scarta i riepiloghi a zero (es. righe informative), a meno che non siano gli unici
+    var nonZero = ordine.filter(function(k){ return gruppi[k].imponibile !== 0 || gruppi[k].imposta !== 0; });
+    if(nonZero.length) ordine = nonZero;
+
+    var tipoDoc = testo(dg, 'TipoDocumento');
+    var segno = (tipoDoc === 'TD04' || tipoDoc === 'TD08') ? -1 : 1;   // note di credito
+    var righeIva = ordine.map(function(k){
+      return { aliquota: k, imponibile: arrotonda2(gruppi[k].imponibile * segno), imposta: arrotonda2(gruppi[k].imposta * segno) };
+    });
+
+    var idBase = (meta && meta.idfile) ? meta.idfile : nomeFile;
+    out.push({
+      nomeFile: nomeFile,
+      idSdi: corpi.length > 1 ? idBase + '#' + (idx + 1) : idBase,
+      tipoDoc: tipoDoc,
+      data: testo(dg, 'Data'),
+      numero: testo(dg, 'Numero'),
+      totaleDoc: arrotonda2(numero(testo(dg, 'ImportoTotaleDocumento')) * segno),
+      segno: segno,
+      descrizione: descr.join(' | ').slice(0, 250),
+      linee: linee,
+      cedente: cedente, cessionario: cessionario,
+      righeIva: righeIva
+    });
+  });
+  return out;
+}
+
+function pivaAzienda(){ return normPiva(document.getElementById('pivaAzienda').value); }
+function controparte(f, dir){ return dir === 'vendita' ? f.cessionario : f.cedente; }
+function direzione(f){
+  var mia = pivaAzienda();
+  if(normPiva(f.cessionario.piva) === mia || normPiva(f.cessionario.cf) === mia) return 'acquisto';
+  if(normPiva(f.cedente.piva) === mia || normPiva(f.cedente.cf) === mia) return 'vendita';
+  return 'sconosciuta';
+}
+
+// ---------- lettura ZIP ----------
+async function leggiZip(file){
+  var zip = await JSZip.loadAsync(file);
+  var nomi = Object.keys(zip.files).filter(function(n){ return !zip.files[n].dir; });
+  var meta = {};
+  for(var i = 0; i < nomi.length; i++){
+    if(/_metaDato\.xml$/i.test(nomi[i])){
+      var t = await zip.files[nomi[i]].async('string');
+      meta[nomi[i].replace(/_metaDato\.xml$/i, '')] = leggiMeta(t);
+    }
+  }
+  var fatture = [], problemi = [];
+  for(var k = 0; k < nomi.length; k++){
+    var n = nomi[k];
+    if(/_metaDato\.xml$/i.test(n)) continue;
+    if(!/\.(xml|p7m)$/i.test(n)) continue;
+    try{
+      var bytes = await zip.files[n].async('uint8array');
+      var xml = window.xmlDaFile(bytes);
+      leggiFattura(xml, n, meta[n]).forEach(function(f){ fatture.push(f); });
+    }catch(err){
+      problemi.push(n + ': ' + err.message);
+    }
+  }
+  return { fatture: fatture, problemi: problemi };
+}
+
+// ---------- calcoli di controllo ----------
+function controlli(r){
+  var avvisi = [], bloccanti = [];
+  var f = r.f;
+  var impTot = 0, ivaTot = 0, ivaAttesa = 0;
+  f.righeIva.forEach(function(x){
+    impTot += x.imponibile; ivaTot += x.imposta;
+    ivaAttesa += arrotonda2(x.imponibile * parseFloat(x.aliquota) / 100);
+    if(ALIQUOTE_GESTITE.indexOf(parseFloat(x.aliquota)) === -1) bloccanti.push('Aliquota ' + x.aliquota + '% non gestita');
+  });
+  if(f.righeIva.length > 5) bloccanti.push('Piu\' di 5 aliquote');
+  if(f.righeIva.length === 0) bloccanti.push('Nessun riepilogo IVA');
+  r.imponibile = arrotonda2(impTot); r.iva = arrotonda2(ivaTot);
+  if(Math.abs(ivaAttesa - ivaTot) > 0.02) avvisi.push('IVA nel file ' + fmtEuro(ivaTot) + ', Airtable calcolera\' ' + fmtEuro(arrotonda2(ivaAttesa)));
+  if(f.totaleDoc && Math.abs(f.totaleDoc - (impTot + ivaTot)) > 0.05) avvisi.push('Totale documento diverso da imponibile + IVA');
+  if(f.tipoDoc === 'TD04' || f.tipoDoc === 'TD08') avvisi.push('Nota di credito (importi negativi)');
+  r.avvisi = avvisi; r.bloccanti = bloccanti;
+}
+
+// ---------- upload ----------
+document.getElementById('dropzone').addEventListener('click', function(){ document.getElementById('fileInput').click(); });
+document.getElementById('dropzone').addEventListener('dragover', function(e){ e.preventDefault(); this.classList.add('drag'); });
+document.getElementById('dropzone').addEventListener('dragleave', function(){ this.classList.remove('drag'); });
+document.getElementById('dropzone').addEventListener('drop', function(e){
+  e.preventDefault(); this.classList.remove('drag');
+  if(e.dataTransfer.files.length) scegliFile(e.dataTransfer.files[0]);
+});
+document.getElementById('fileInput').addEventListener('change', function(e){
+  if(e.target.files.length) scegliFile(e.target.files[0]);
+});
+function scegliFile(file){
+  zipFile = file;
+  document.getElementById('btnAnteprima').disabled = false;
+  document.getElementById('dropzone').textContent = 'File caricato: ' + file.name + ' — clicca "Carica anteprima"';
+}
+
+// ---------- anteprima ----------
+async function chiamaWorker(body){
+  var r = await fetch(FUNCTION_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  var dati = await r.json().catch(function(){ return {}; });
+  if(!r.ok) throw new Error(dati.error || ('Errore ' + r.status));
+  return dati;
+}
+
+function datiControparte(f, dir){
+  var c = controparte(f, dir);
+  return { idSdi: f.idSdi, nomeFile: f.nomeFile, piva: c.piva, cf: c.cf, denominazione: c.nome,
+           tipoDoc: f.tipoDoc, data: f.data, numero: f.numero, descrizione: f.descrizione };
+}
+
+// il soggetto piu' frequente in un ruolo ('cessionario' = chi riceve la fattura, 'cedente' = chi la emette):
+// serve a suggerire la P.IVA giusta se non e' quella impostata
+function pivaPiuFrequente(fatture, ruolo){
+  var conta = {}, nomi = {};
+  fatture.forEach(function(f){
+    var c = f[ruolo];
+    var k = normPiva(c.piva) || normPiva(c.cf);
+    if(!k) return;
+    conta[k] = (conta[k] || 0) + 1; nomi[k] = nomi[k] || c.nome;
+  });
+  var migliore = null;
+  Object.keys(conta).forEach(function(k){ if(!migliore || conta[k] > conta[migliore]) migliore = k; });
+  return migliore ? { piva: migliore, nome: nomi[migliore], n: conta[migliore] } : null;
+}
+
+async function caricaAnteprima(){
+  var msg = document.getElementById('msg');
+  var btn = document.getElementById('btnAnteprima');
+  btn.disabled = true;
+  msg.className = 'msg';
+  msg.textContent = 'Lettura delle fatture in corso...';
+  document.getElementById('risultato').style.display = 'none';
+  document.getElementById('avviso').style.display = 'none';
+
+  try{
+    if(!pivaAzienda()) throw new Error('Inserisci la P.IVA dell\'azienda');
+    var lettura = await leggiZip(zipFile);
+    errorilettura = lettura.problemi;
+    var acq = lettura.fatture.filter(function(f){ return direzione(f) === 'acquisto'; });
+    var ven = lettura.fatture.filter(function(f){ return direzione(f) === 'vendita'; });
+
+    msg.textContent = 'Controllo fornitori, clienti e duplicati su Airtable...';
+    var perId = {};
+    if(acq.length){
+      var e1 = await chiamaWorker({ mode:'fatture-preview', tipo:'acquisto', fatture: acq.map(function(f){ return datiControparte(f, 'acquisto'); }) });
+      e1.risultati.forEach(function(x){ perId[x.idSdi] = x; });
+    }
+    if(ven.length){
+      var e2 = await chiamaWorker({ mode:'fatture-preview', tipo:'vendita', fatture: ven.map(function(f){ return datiControparte(f, 'vendita'); }) });
+      e2.risultati.forEach(function(x){ perId[x.idSdi] = x; });
+    }
+
+    var viste = {};
+    righe = lettura.fatture.map(function(f){
+      var dir = direzione(f);
+      var cp = controparte(f, dir === 'sconosciuta' ? 'acquisto' : dir);
+      var r = { f: f, direzione: dir, escluso: false, dupFile: false };
+      var p = perId[f.idSdi];
+      r.data = f.data; r.numero = f.numero; r.descrizione = f.descrizione;
+      r.fornitoreNome = cp.nome;
+      r.piva = cp.piva || cp.cf;
+      r.orig = { data: r.data, numero: r.numero, descrizione: r.descrizione, fornitoreNome: r.fornitoreNome };
+      if(p){
+        r.fornitoreId = p.fornitoreId; r.abbinatoPer = p.abbinatoPer;
+        if(p.fornitoreNome) r.fornitoreNome = p.fornitoreNome;
+        r.categoriaDefaultFornitore = p.categoriaDefaultFornitore;
+        r.categoria = p.categoria; r.origineCategoria = p.origineCategoria;
+        r.giaPresente = p.giaPresente;
+      } else { r.fornitoreId = null; r.categoria = ''; r.origineCategoria = 'nessuna'; r.giaPresente = false; }
+      r.origCategoria = r.categoria;
+      controlli(r);
+      if(dir !== 'sconosciuta'){
+        var chiaveDoc = dir + '|' + normPiva(r.piva) + '|' + r.numero + '|' + r.data;
+        if(viste[chiaveDoc]) r.dupFile = true; else viste[chiaveDoc] = true;
+      }
+      return r;
+    });
+    righe.sort(function(a, b){ return (a.data || '').localeCompare(b.data || ''); });
+
+    disegnaTabella();
+    msg.textContent = '';
+    var nonRiconosciute = righe.filter(function(r){ return r.direzione === 'sconosciuta'; }).length;
+    var avv = document.getElementById('avviso');
+    avv.style.display = 'none'; avv.textContent = '';
+    if(nonRiconosciute){
+      var sugRic = pivaPiuFrequente(lettura.fatture, 'cessionario');
+      var sugEm = pivaPiuFrequente(lettura.fatture, 'cedente');
+      avv.style.display = 'block';
+      avv.appendChild(el('div', {text: 'Attenzione: ' + nonRiconosciute + ' fatture non riguardano la P.IVA ' + pivaAzienda() + ' e NON vengono importate. Controlla di aver scaricato lo ZIP dell\'azienda giusta.'}));
+      avv.appendChild(el('div', {text: 'Scegli la P.IVA solo se sai quale e\' la tua azienda:'}));
+      function bottone(sug, testo){
+        var bUsa = el('button', {class:'go secondary', type:'button', text: testo + ': ' + sug.piva + ' (' + sug.nome + ', ' + sug.n + ' fatture)'});
+        bUsa.style.marginRight = '8px'; bUsa.style.marginTop = '6px';
+        bUsa.addEventListener('click', function(){ document.getElementById('pivaAzienda').value = sug.piva; caricaAnteprima(); });
+        avv.appendChild(bUsa);
+      }
+      if(sugRic) bottone(sugRic, 'Fatture RICEVUTE (acquisti) di');
+      if(sugEm && (!sugRic || sugEm.piva !== sugRic.piva)) bottone(sugEm, 'Fatture EMESSE (vendite) di');
+    } else if(errorilettura.length){
+      msg.className = 'msg err';
+      msg.textContent = 'Attenzione: ' + errorilettura.length + ' file non letti (' + errorilettura.slice(0, 2).join(' · ') + ')';
+    }
+  }catch(err){
+    msg.className = 'msg err';
+    msg.textContent = 'Errore: ' + err.message;
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+function importabile(r){ return (r.direzione === 'acquisto' || r.direzione === 'vendita') && !r.giaPresente && !r.dupFile && r.bloccanti.length === 0; }
+
+function aggiornaRiepilogo(){
+  var daImp = righe.filter(function(r){ return importabile(r) && !r.escluso; });
+  var impAcq = daImp.filter(function(r){ return r.direzione === 'acquisto'; });
+  var impVen = daImp.filter(function(r){ return r.direzione === 'vendita'; });
+  var escluse = righe.filter(function(r){ return importabile(r) && r.escluso; }).length;
+  var gia = righe.filter(function(r){ return (r.direzione === 'acquisto' || r.direzione === 'vendita') && (r.giaPresente || r.dupFile); }).length;
+  var estranee = righe.filter(function(r){ return r.direzione === 'sconosciuta'; }).length;
+  var bloc = righe.filter(function(r){ return (r.direzione === 'acquisto' || r.direzione === 'vendita') && !r.giaPresente && !r.dupFile && r.bloccanti.length; }).length;
+  var nuoviForn = {}, nuoviCli = {};
+  impAcq.forEach(function(r){ if(!r.fornitoreId) nuoviForn[chiaveFornitore(r)] = true; });
+  impVen.forEach(function(r){ if(!r.fornitoreId) nuoviCli[chiaveFornitore(r)] = true; });
+  var senzaCat = impAcq.filter(function(r){ return !r.categoria; }).length;
+  var senzaCatVen = impVen.filter(function(r){ return !r.categoria; }).length;
+  function totali(lista){ var i = 0, v = 0; lista.forEach(function(r){ i += r.imponibile; v += r.iva; }); return { imp: i, iva: v }; }
+
+  var s = document.getElementById('summary');
+  s.textContent = '';
+  s.appendChild(el('span', {class:'pill ok', text: daImp.length + ' fatture da importare (' + impAcq.length + ' acquisti, ' + impVen.length + ' vendite)'}));
+  if(Object.keys(nuoviForn).length) s.appendChild(el('span', {class:'pill ok', text: Object.keys(nuoviForn).length + ' fornitori nuovi da creare'}));
+  if(Object.keys(nuoviCli).length) s.appendChild(el('span', {class:'pill ok', text: Object.keys(nuoviCli).length + ' clienti nuovi da creare'}));
+  if(senzaCat) s.appendChild(el('span', {class:'pill warn', text: senzaCat + ' acquisti senza categoria'}));
+  if(senzaCatVen) s.appendChild(el('span', {class:'pill warn', text: senzaCatVen + ' vendite senza categoria'}));
+  if(escluse) s.appendChild(el('span', {class:'pill neutral', text: escluse + ' escluse da te'}));
+  if(gia) s.appendChild(el('span', {class:'pill warn', text: gia + ' già presenti (saltate)'}));
+  if(estranee) s.appendChild(el('span', {class:'pill err', text: estranee + ' di un\'altra P.IVA (saltate)'}));
+  if(bloc) s.appendChild(el('span', {class:'pill err', text: bloc + ' non importabili'}));
+  if(impAcq.length){ var ta = totali(impAcq); s.appendChild(el('span', {class:'pill neutral', text: 'Acquisti: imponibile ' + fmtEuro(ta.imp) + ' · IVA ' + fmtEuro(ta.iva)})); }
+  if(impVen.length){ var tv = totali(impVen); s.appendChild(el('span', {class:'pill neutral', text: 'Vendite: imponibile ' + fmtEuro(tv.imp) + ' · IVA ' + fmtEuro(tv.iva)})); }
+}
+
+function chiaveFornitore(r){
+  if(r.fornitoreId) return r.fornitoreId;
+  var p = normPiva(r.piva);
+  return p ? ('piva:' + p) : ('nome:' + (r.fornitoreNome || '').toLowerCase().trim());
+}
+
+function disegnaTabella(){
+  var tbody = document.getElementById('tbody');
+  tbody.textContent = '';
+
+  righe.forEach(function(r){
+    var tr = el('tr');
+    var statoTd = el('td', {class:'stato'}), chkTd = el('td', {class:'chk'});
+    var dataTd = el('td'), numTd = el('td'), fornTd = el('td'), pivaTd = el('td', {text: r.piva || '—'});
+    var descTd = el('td'), catTd = el('td');
+    var impTd = el('td', {class:'num'}), ivaTd = el('td', {class:'num'}), totTd = el('td', {class:'num'});
+    var avvTd = el('td');
+
+    function aggiornaRiga(){
+      var attiva = importabile(r);
+      tr.className = !attiva ? (r.direzione === 'acquisto' && (r.giaPresente || r.dupFile) ? 'dup' : 'saltata') : (r.escluso ? 'escluso' : '');
+      statoTd.textContent = '';
+      if(r.direzione === 'sconosciuta') statoTd.appendChild(el('span', {class:'tag scarto', text:'Altra P.IVA'}));
+      else if(r.giaPresente) statoTd.appendChild(el('span', {class:'tag dup', text:'Già presente'}));
+      else if(r.dupFile) statoTd.appendChild(el('span', {class:'tag dup', text:'Doppia nel file'}));
+      else if(r.bloccanti.length) statoTd.appendChild(el('span', {class:'tag scarto', text:'Non importabile'}));
+      else if(r.escluso) statoTd.appendChild(el('span', {class:'tag escl', text:'Esclusa'}));
+      else statoTd.appendChild(el('span', {class:'tag nuovo', text:'Nuova'}));
+      if(r.direzione === 'acquisto' || r.direzione === 'vendita') statoTd.appendChild(el('span', {class:'tag info', text: r.direzione === 'vendita' ? 'Vendita' : 'Acquisto'}));
+    }
+
+    // fornitore
+    if(r.fornitoreId || !importabile(r)){
+      fornTd.appendChild(el('span', {text: r.fornitoreNome}));
+      if(r.fornitoreId) fornTd.appendChild(el('span', {class:'sub', text: 'Esistente (abbinato per ' + r.abbinatoPer + ')'}));
+    } else {
+      var inForn = el('input', {type:'text', value: r.fornitoreNome, className:'w-forn'});
+      inForn.addEventListener('input', function(){
+        r.fornitoreNome = inForn.value;
+        inForn.classList.toggle('modificato', r.fornitoreNome !== r.orig.fornitoreNome);
+        inForn.classList.toggle('invalido', !r.fornitoreNome.trim());
       });
-      body.push([{content:'Subtotale '+fmtData(dt),colSpan:3,styles:{fillColor:[22,45,71],fontStyle:'bold',halign:'right'}},ef(dD),ef(dIC),ef(dA),ef(dID)]);
-    });
-    body.push([{content:'TOTALI IMPONIBILI',colSpan:3,styles:{fillColor:[13,31,51],textColor:[255,255,255],fontStyle:'bold'}},{content:ef(tD),styles:{fillColor:[13,31,51],textColor:[255,255,255],fontStyle:'bold'}},{content:ef(tIC),styles:{fillColor:[13,31,51],textColor:[99,179,237],fontStyle:'bold'}},{content:ef(tA),styles:{fillColor:[13,31,51],textColor:[255,255,255],fontStyle:'bold'}},{content:ef(tID),styles:{fillColor:[13,31,51],textColor:[246,173,85],fontStyle:'bold'}}]);
-    body.push([{content:'TOTALE IVATO',colSpan:3,styles:{fillColor:[10,25,41],textColor:[104,211,145],fontStyle:'bold'}},{content:'\u20AC '+ef(tD+tIC),styles:{fillColor:[10,25,41],textColor:[104,211,145],fontStyle:'bold'}},{content:'',styles:{fillColor:[10,25,41]}},{content:'\u20AC '+ef(tA+tID),styles:{fillColor:[10,25,41],textColor:[104,211,145],fontStyle:'bold'}},{content:'',styles:{fillColor:[10,25,41]}}]);
+      fornTd.appendChild(inForn);
+      fornTd.appendChild(el('span', {class:'sub', text: r.direzione === 'vendita' ? 'Nuovo: verrà creato in anagrafica clienti' : 'Nuovo: verrà creato in anagrafica fornitori'}));
+    }
+
+    if(!importabile(r)){
+      dataTd.textContent = r.data; numTd.textContent = r.numero; descTd.textContent = r.descrizione;
+      descTd.className = 'desc-fissa'; descTd.title = r.descrizione;
+      catTd.textContent = '—';
+      chkTd.appendChild(el('input', {type:'checkbox', disabled:true}));
+    } else {
+      var inData = el('input', {type:'date', value: r.data});
+      inData.addEventListener('input', function(){
+        r.data = inData.value;
+        inData.classList.toggle('modificato', r.data !== r.orig.data);
+        inData.classList.toggle('invalido', !r.data);
+      });
+      var inNum = el('input', {type:'text', value: r.numero, className:'w-num'});
+      inNum.addEventListener('input', function(){
+        r.numero = inNum.value;
+        inNum.classList.toggle('modificato', r.numero !== r.orig.numero);
+        inNum.classList.toggle('invalido', !r.numero.trim());
+      });
+      var inDesc = el('input', {type:'text', value: r.descrizione, className:'w-desc'});
+      inDesc.addEventListener('input', function(){
+        r.descrizione = inDesc.value;
+        inDesc.classList.toggle('modificato', r.descrizione !== r.orig.descrizione);
+      });
+      var sel = el('select');
+      sel.appendChild(el('option', {value:'', text:'— scegli —'}));
+      (r.direzione === 'vendita' ? CATEGORIE_VEN : CATEGORIE_ACQ).forEach(function(c){ sel.appendChild(el('option', {value:c, text:c})); });
+      sel.value = r.categoria || '';
+      sel.classList.toggle('invalido', !r.categoria);
+      sel.addEventListener('change', function(){
+        r.categoria = sel.value;
+        sel.classList.toggle('modificato', r.categoria !== r.origCategoria);
+        sel.classList.toggle('invalido', !r.categoria);
+        aggiornaRiepilogo();
+      });
+      catTd.appendChild(sel);
+      if(r.origineCategoria !== 'nessuna') catTd.appendChild(el('span', {class:'sub', text:'Proposta da ' + (r.direzione === 'vendita' ? r.origineCategoria.replace('fornitore','cliente') : r.origineCategoria)}));
+
+      var chk = el('input', {type:'checkbox'});
+      chk.addEventListener('change', function(){ r.escluso = chk.checked; aggiornaRiga(); aggiornaRiepilogo(); });
+      chkTd.appendChild(chk);
+      dataTd.appendChild(inData); numTd.appendChild(inNum); descTd.appendChild(inDesc);
+    }
+
+    // importi con dettaglio per aliquota
+    impTd.appendChild(el('span', {text: fmtEuro(r.imponibile)}));
+    if(r.f.righeIva.length > 1 || (r.f.righeIva[0] && r.f.righeIva[0].aliquota !== '22')){
+      impTd.appendChild(el('span', {class:'sub', text: r.f.righeIva.map(function(x){
+        return (parseFloat(x.aliquota) === 0 ? 'Fuori campo' : x.aliquota + '%') + ': ' + fmtEuro(x.imponibile);
+      }).join(' · ')}));
+    }
+    ivaTd.textContent = fmtEuro(r.iva);
+    totTd.textContent = r.f.totaleDoc ? fmtEuro(r.f.totaleDoc) : '—';
+
+    r.bloccanti.forEach(function(a){ avvTd.appendChild(el('span', {class:'tag scarto', text:a})); });
+    r.avvisi.forEach(function(a){ avvTd.appendChild(el('span', {class:'tag dup', text:a})); });
+
+    aggiornaRiga();
+    var rigaDett = el('tr', {class:'dettaglio'});
+    rigaDett.style.display = 'none';
+    if(r.f.linee && r.f.linee.length){
+      var btnDett = el('button', {class:'btn-det', text:'Dettaglio (' + r.f.linee.length + ')', type:'button'});
+      btnDett.addEventListener('click', function(){
+        var aperta = rigaDett.style.display !== 'none';
+        rigaDett.style.display = aperta ? 'none' : '';
+        btnDett.textContent = (aperta ? 'Dettaglio (' : 'Chiudi (') + r.f.linee.length + ')';
+      });
+      statoTd.appendChild(el('br'));
+      statoTd.appendChild(btnDett);
+      var cella = el('td', {colSpan: 12});
+      cella.appendChild(el('div', {class:'sub', text:'File XML: ' + (r.f.nomeFile || '—')}));
+      var tab = el('table');
+      var thead = el('thead');
+      var htr = el('tr');
+      ['Descrizione','Quantità','Prezzo unit.','Totale riga','IVA'].forEach(function(h){ htr.appendChild(el('th', {text:h})); });
+      thead.appendChild(htr); tab.appendChild(thead);
+      var tb = el('tbody');
+      r.f.linee.forEach(function(l){
+        var tr2 = el('tr');
+        var q = l.quantita ? (parseFloat(l.quantita) + (l.um ? ' ' + l.um : '')) : '—';
+        var pu = l.prezzoUnitario ? fmtEuro(numero(l.prezzoUnitario)) : '—';
+        var pt = l.prezzoTotale ? fmtEuro(numero(l.prezzoTotale)) : '—';
+        var iva = l.natura ? ('Fuori campo (' + l.natura + ')') : (l.aliquota ? (parseFloat(l.aliquota) + '%') : '—');
+        [l.descrizione || '—', q, pu, pt, iva].forEach(function(v, i){
+          tr2.appendChild(el('td', {class:'cella', text: v, style: ''}));
+        });
+        tb.appendChild(tr2);
+      });
+      tab.appendChild(tb); cella.appendChild(tab); rigaDett.appendChild(cella);
+    }
+    [statoTd, chkTd, dataTd, numTd, fornTd, pivaTd, descTd, catTd, impTd, ivaTd, totTd, avvTd].forEach(function(td){ tr.appendChild(td); });
+    tbody.appendChild(tr);
+    tbody.appendChild(rigaDett);
+  });
+
+  aggiornaRiepilogo();
+  document.getElementById('risultato').style.display = 'block';
+}
+
+// ---------- conferma ----------
+async function confermaImport(){
+  var msg = document.getElementById('msg');
+  var btn = document.getElementById('btnConferma');
+  var daScrivere = righe.filter(function(r){ return importabile(r) && !r.escluso; });
+
+  if(daScrivere.length === 0){
+    msg.className = 'msg'; msg.textContent = 'Niente da importare: tutte le fatture sono già presenti, escluse o non importabili.';
+    return;
   }
 
-  doc.autoTable({
-    head:head,body:body,
-    startY:24,
-    styles:{fontSize:8,cellPadding:2},
-headStyles:{fillColor:[30,58,95],textColor:[255,255,255],fontStyle:'bold',halign:'center'},
-    alternateRowStyles:{fillColor:[247,248,250]},
-columnStyles:tipo==='semplice'?{
-  0:{cellWidth:28},1:{cellWidth:30},
-  2:{halign:'right',cellWidth:32},3:{halign:'right',cellWidth:28},
-  4:{halign:'right',cellWidth:32},5:{halign:'right',cellWidth:28}
-}:{
-  0:{cellWidth:24},1:{cellWidth:26},2:{cellWidth:22},
-  3:{halign:'right',cellWidth:28},4:{halign:'right',cellWidth:24},
-  5:{halign:'right',cellWidth:28},6:{halign:'right',cellWidth:24}
-},
-      margin:{top:24}
+  var problemi = [];
+  daScrivere.forEach(function(r){
+    var etichetta = 'Fattura ' + (r.numero || '?') + ' di ' + (r.fornitoreNome || '?');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(r.data || '')) problemi.push(etichetta + ': data non valida');
+    if(!(r.numero || '').trim()) problemi.push(etichetta + ': numero mancante');
+    if(!(r.fornitoreNome || '').trim()) problemi.push(etichetta + ': nome ' + (r.direzione === 'vendita' ? 'cliente' : 'fornitore') + ' mancante');
   });
+  if(problemi.length){
+    msg.className = 'msg err';
+    msg.textContent = 'Correggi prima di importare — ' + problemi.slice(0, 3).join(' · ') + (problemi.length > 3 ? ' · ...' : '');
+    return;
+  }
 
-  // Saldo finale
-  var finalY=doc.lastAutoTable.finalY+6;
-  doc.setFontSize(10);doc.setFont('helvetica','bold');
-  var saldoPdf=tipo==='semplice'?(tA-tD):saldoIvato;
-  doc.setTextColor(saldoPdf>=0?39:197, saldoPdf>=0?130:53, saldoPdf>=0?56:56);
-  doc.text('SALDO PERIODO'+(tipo==='semplice'?' (IVA ESCLUSA)':'')+': '+(saldoPdf>=0?'+':'')+'\u20AC '+ef(saldoPdf),W-10,finalY,{align:'right'});
-  if(tipo==='semplice'){doc.setFontSize(7.5);doc.setFont('helvetica','normal');doc.setTextColor(90,90,90);doc.text('Vista semplificata: i totali Dare e Avere sono al netto dell\'IVA; l\'IVA \u00E8 indicata a parte nelle colonne IVA Credito e IVA Debito.',10,finalY);}
+  btn.disabled = true;
+  msg.className = 'msg';
 
-  // Footer
-  doc.setFontSize(7);doc.setTextColor(153,153,153);doc.setFont('helvetica','normal');
-  doc.text('Documento generato automaticamente - Urzetti Consulting',W/2,doc.internal.pageSize.getHeight()-5,{align:'center'});
-
-  var nomeFile='primanota_'+tipo+'_'+fmtData(f).replace(/\//g,'-')+'_'+fmtData(to).replace(/\//g,'-')+'.pdf';
-  doc.save(nomeFile);
-}
-
-async function gen(tipo){
-  var f=document.getElementById('df').value,to=document.getElementById('dt').value;
-  if(!f||!to){sm('E','Seleziona prima il periodo.');return;}
-  var btnId=tipo==='semplice'?'bg-sempl':'bg-compl';
-  var btn=document.getElementById(btnId);btn.disabled=true;btn.textContent='Generazione in corso...';
-  sm('L','<span class="sp"></span> Recupero dati...');
   try{
-    var recs=await fr(f,to);
-    if(!recs.length){sm('E','Nessun movimento nel periodo.');btn.disabled=false;btn.textContent=tipo==='semplice'?'\uD83D\uDCC4 PDF Semplificato':'\uD83D\uDCC4 PDF Completo';return;}
-    rend(recs);
-    sm('L','<span class="sp"></span> Generazione PDF...');
-    genPDF(tipo,recs,f,to);
-    sm('S','\u2705 PDF '+tipo+' generato!');
-  }catch(e){sm('E','Errore: '+e.message);}
-  finally{btn.disabled=false;btn.innerHTML=tipo==='semplice'?'\uD83D\uDCC4 PDF Semplificato':'\uD83D\uDCC4 PDF Completo';}
+    var totScritte = 0, totNuovi = 0, totRighe = 0, errori = [];
+    var tipi = ['acquisto', 'vendita'];
+    for(var t = 0; t < tipi.length; t++){
+      var tipo = tipi[t];
+      var righeTipo = daScrivere.filter(function(r){ return r.direzione === tipo; });
+      if(!righeTipo.length) continue;
+
+      // 1) anagrafica nuova + categoria default dei fornitori esistenti
+      msg.textContent = 'Aggiornamento anagrafica ' + (tipo === 'vendita' ? 'clienti' : 'fornitori') + '...';
+      var nuoviPerChiave = {}, aggiornaPerId = {};
+      righeTipo.forEach(function(r){
+        var k = chiaveFornitore(r);
+        if(!r.fornitoreId){
+          if(!nuoviPerChiave[k]) nuoviPerChiave[k] = { chiave: k, nome: r.fornitoreNome.trim(), piva: normPiva(r.piva), categoria: '' };
+          if(r.categoria) nuoviPerChiave[k].categoria = r.categoria;
+        } else if(r.categoria && r.categoria !== r.categoriaDefaultFornitore){
+          aggiornaPerId[r.fornitoreId] = { id: r.fornitoreId, categoria: r.categoria };
+        }
+      });
+      var nuovi = Object.keys(nuoviPerChiave).map(function(k){ return nuoviPerChiave[k]; });
+      var aggiorna = Object.keys(aggiornaPerId).map(function(k){ return aggiornaPerId[k]; });
+
+      var mappa = {};
+      if(nuovi.length || aggiorna.length){
+        var esF = await chiamaWorker({ mode:'fatture-commit-fornitori', tipo: tipo, nuovi: nuovi, aggiorna: aggiorna });
+        mappa = esF.mappa || {};
+        if(esF.errori && esF.errori.length){
+          console.error('Errori anagrafica:', esF.errori);
+          throw new Error('Non sono riuscito a creare/aggiornare alcune anagrafiche: ' + esF.errori[0].errore);
+        }
+      }
+      totNuovi += nuovi.length;
+
+      // 2) fatture, a gruppi
+      var pronte = righeTipo.map(function(r){
+        return {
+          data: r.data, numero: r.numero.trim(), descrizione: r.descrizione, idSdi: r.f.idSdi, nomeFile: r.f.nomeFile || '',
+          categoria: r.categoria || '', fornitoreId: r.fornitoreId || mappa[chiaveFornitore(r)],
+          fornitoreNome: r.fornitoreNome,
+          righe: r.f.righeIva.map(function(x){ return { aliquota: x.aliquota, imponibile: x.imponibile }; }),
+          linee: (r.f.linee || []).map(function(l, n){
+            var sg = r.f.segno || 1;
+            return {
+              n: n + 1,
+              descrizione: (l.descrizione || '').slice(0, 500),
+              quantita: l.quantita ? arrotonda3(numero(l.quantita) * sg) : null,
+              um: l.um || '',
+              prezzoUnitario: l.prezzoUnitario ? numero(l.prezzoUnitario) : null,
+              importo: l.prezzoTotale ? arrotonda2(numero(l.prezzoTotale) * sg) : null,
+              aliquota: l.natura ? ('Fuori campo ' + l.natura) : (l.aliquota ? String(parseFloat(l.aliquota)) : '')
+            };
+          })
+        };
+      });
+      var gruppiScrittura = [], corrente = [], lineeCorr = 0;
+      pronte.forEach(function(f){
+        var nl = f.linee.length;
+        if(corrente.length && (corrente.length >= DIM_GRUPPO || lineeCorr + nl > MAX_LINEE_GRUPPO)){
+          gruppiScrittura.push(corrente); corrente = []; lineeCorr = 0;
+        }
+        corrente.push(f); lineeCorr += nl;
+      });
+      if(corrente.length) gruppiScrittura.push(corrente);
+      var fatto = 0;
+      for(var gi = 0; gi < gruppiScrittura.length; gi++){
+        msg.textContent = 'Scrittura ' + (tipo === 'vendita' ? 'vendite' : 'acquisti') + ' ' + fatto + ' / ' + pronte.length + '...';
+        var es = await chiamaWorker({ mode:'fatture-commit', tipo: tipo, fatture: gruppiScrittura[gi] });
+        fatto += gruppiScrittura[gi].length;
+        totScritte += es.scritte;
+        totRighe += es.righeScritte || 0;
+        errori = errori.concat(es.errori || []);
+      }
+    }
+
+    msg.className = errori.length ? 'msg err' : 'msg';
+    msg.textContent = 'Importate ' + totScritte + ' fatture (stato "Confermato") e ' + totRighe + ' righe di dettaglio.' +
+      (totNuovi ? ' Create ' + totNuovi + ' nuove anagrafiche.' : '') +
+      (errori.length ? (' Errori: ' + errori.length + ' — es. ' + errori[0].numero + ': ' + errori[0].errore) : '');
+    if(errori.length) console.error('Errori import:', errori);
+
+    document.getElementById('risultato').style.display = 'none';
+    document.getElementById('btnAnteprima').disabled = true;
+    document.getElementById('dropzone').textContent = 'Trascina qui il file ZIP scaricato dal portale "Fatture e Corrispettivi" (fatture ricevute o emesse), oppure clicca per selezionarlo';
+    righe = []; zipFile = null;
+  }catch(err){
+    msg.className = 'msg err';
+    msg.textContent = 'Errore: ' + err.message;
+  }finally{
+    btn.disabled = false;
+  }
 }
 
-function sm(t,m){var e=document.getElementById('msg');e.className='msg '+t;e.innerHTML=m;}
-function hm(){document.getElementById('msg').className='msg';}
-(function(){var t=new Date();document.getElementById('df').value=fmt(new Date(t.getFullYear(),t.getMonth(),1));document.getElementById('dt').value=fmt(t);})();
+// Comunica l'altezza alla pagina che contiene il frame, cosi' il frame si adatta (serve lo script nel Custom Code di Softr)
+function inviaAltezza(){
+  try{
+    var h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+    window.parent.postMessage({ tipo:'altezza-frame', fonte:'fatture-import', h: h }, '*');
+  }catch(e){}
+}
+if(window.ResizeObserver){ new ResizeObserver(inviaAltezza).observe(document.body); }
+window.addEventListener('load', inviaAltezza);
+setInterval(inviaAltezza, 1000);
+
+document.getElementById('pivaAzienda').value = PIVA_AZIENDA;
+document.getElementById('btnAnteprima').addEventListener('click', caricaAnteprima);
+document.getElementById('btnConferma').addEventListener('click', confermaImport);
+document.getElementById('btnAnnulla').addEventListener('click', function(){
+  document.getElementById('risultato').style.display = 'none';
+});
 </script>
 </body>
 </html>
