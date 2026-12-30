@@ -169,12 +169,15 @@ function rend(recs){
   document.getElementById('s6').textContent='\u20AC '+ef(tIC);
   document.getElementById('s3').textContent='\u20AC '+ef(tA);
   document.getElementById('s4').textContent='\u20AC '+ef(tID);
-  var se=document.getElementById('s5');se.textContent=(saldoIvato>=0?'+':'')+'\u20AC '+ef(saldoIvato);se.className='sv '+(saldoIvato>=0?'green':'red');
+  var se=document.getElementById('s5');var saldoMostrato=vistaAttuale==='semplice'?(tA-tD):saldoIvato;se.textContent=(saldoMostrato>=0?'+':'')+'\u20AC '+ef(saldoMostrato);se.className='sv '+(saldoMostrato>=0?'green':'red');se.nextElementSibling.textContent=vistaAttuale==='semplice'?'Saldo (IVA esclusa)':'Saldo Ivato';
   var bd={};recs.forEach(function(r){if(!bd[r.data])bd[r.data]=[];bd[r.data].push(r);});
   var cols=vistaAttuale==='semplice'?2:3;
   var h=vistaAttuale==='semplice'?rendSemplice(recs,bd):rendCompleta(recs,bd);
-  h+='</tbody><tfoot><tr class="ttr"><td colspan="'+cols+'">TOTALI IMPONIBILI</td><td class="num">'+ef(tD)+'</td><td class="num" style="color:#63b3ed">'+ef(tIC)+'</td><td class="num">'+ef(tA)+'</td><td class="num" style="color:#f6ad55">'+ef(tID)+'</td></tr>';
-  h+='<tr class="ttot"><td colspan="'+cols+'">TOTALE IVATO</td><td class="num">\u20AC '+ef(tD+tIC)+'</td><td></td><td class="num">\u20AC '+ef(tA+tID)+'</td><td></td></tr></tfoot></table>';
+  var sempl=vistaAttuale==='semplice';
+  h+='</tbody><tfoot><tr class="ttr"><td colspan="'+cols+'">'+(sempl?'TOTALI IMPONIBILI (IVA ESCLUSA)':'TOTALI IMPONIBILI')+'</td><td class="num">'+ef(tD)+'</td><td class="num" style="color:#63b3ed">'+ef(tIC)+'</td><td class="num">'+ef(tA)+'</td><td class="num" style="color:#f6ad55">'+ef(tID)+'</td></tr>';
+  if(!sempl)h+='<tr class="ttot"><td colspan="'+cols+'">TOTALE IVATO</td><td class="num">\u20AC '+ef(tD+tIC)+'</td><td></td><td class="num">\u20AC '+ef(tA+tID)+'</td><td></td></tr>';
+  h+='</tfoot></table>';
+  if(sempl)h+='<div class="em" style="padding:10px 4px;font-size:.78rem;text-align:left">Vista semplificata: i totali Dare e Avere sono <b>al netto dell\'IVA</b>. L\'IVA &egrave; indicata a parte nelle colonne IVA Credito e IVA Debito.</div>';
   pv.classList.add('show');document.getElementById('tw').innerHTML=h;
 }
 
@@ -214,8 +217,8 @@ function genPDF(tipo, recs, f, to){
       Object.keys(byTipo).forEach(function(tipo2){var t=byTipo[tipo2];body.push([fmtData(dt),tipo2,t.dare?ef(t.dare):'',t.ivaC?ef(t.ivaC):'',t.avere?ef(t.avere):'',t.ivaD?ef(t.ivaD):'']);});
       body.push([{content:'Subtotale '+fmtData(dt),colSpan:2,styles:{fillColor:[22,45,71],fontStyle:'bold',halign:'right'}},ef(dD),ef(dIC),ef(dA),ef(dID)]);
     });
-    body.push([{content:'TOTALI IMPONIBILI',colSpan:2,styles:{fillColor:[13,31,51],textColor:[255,255,255],fontStyle:'bold'}},{content:ef(tD),styles:{fillColor:[13,31,51],textColor:[255,255,255],fontStyle:'bold'}},{content:ef(tIC),styles:{fillColor:[13,31,51],textColor:[99,179,237],fontStyle:'bold'}},{content:ef(tA),styles:{fillColor:[13,31,51],textColor:[255,255,255],fontStyle:'bold'}},{content:ef(tID),styles:{fillColor:[13,31,51],textColor:[246,173,85],fontStyle:'bold'}}]);
-    body.push([{content:'TOTALE IVATO',colSpan:2,styles:{fillColor:[10,25,41],textColor:[104,211,145],fontStyle:'bold'}},{content:'\u20AC '+ef(tD+tIC),styles:{fillColor:[10,25,41],textColor:[104,211,145],fontStyle:'bold'}},{content:'',styles:{fillColor:[10,25,41]}},{content:'\u20AC '+ef(tA+tID),styles:{fillColor:[10,25,41],textColor:[104,211,145],fontStyle:'bold'}},{content:'',styles:{fillColor:[10,25,41]}}]);
+    body.push([{content:'TOTALI IMPONIBILI (IVA ESCLUSA)',colSpan:2,styles:{fillColor:[13,31,51],textColor:[255,255,255],fontStyle:'bold'}},{content:ef(tD),styles:{fillColor:[13,31,51],textColor:[255,255,255],fontStyle:'bold'}},{content:ef(tIC),styles:{fillColor:[13,31,51],textColor:[99,179,237],fontStyle:'bold'}},{content:ef(tA),styles:{fillColor:[13,31,51],textColor:[255,255,255],fontStyle:'bold'}},{content:ef(tID),styles:{fillColor:[13,31,51],textColor:[246,173,85],fontStyle:'bold'}}]);
+    // vista semplificata: nessun totale ivato
   } else {
     head=[['Data','Tipo','Aliquota','Dare','IVA Credito','Avere','IVA Debito']];
     Object.keys(bd).sort().forEach(function(dt){
@@ -252,8 +255,10 @@ columnStyles:tipo==='semplice'?{
   // Saldo finale
   var finalY=doc.lastAutoTable.finalY+6;
   doc.setFontSize(10);doc.setFont('helvetica','bold');
-  doc.setTextColor(saldoIvato>=0?39:197, saldoIvato>=0?130:53, saldoIvato>=0?56:56);
-  doc.text('SALDO PERIODO: '+(saldoIvato>=0?'+':'')+'\u20AC '+ef(saldoIvato),W-10,finalY,{align:'right'});
+  var saldoPdf=tipo==='semplice'?(tA-tD):saldoIvato;
+  doc.setTextColor(saldoPdf>=0?39:197, saldoPdf>=0?130:53, saldoPdf>=0?56:56);
+  doc.text('SALDO PERIODO'+(tipo==='semplice'?' (IVA ESCLUSA)':'')+': '+(saldoPdf>=0?'+':'')+'\u20AC '+ef(saldoPdf),W-10,finalY,{align:'right'});
+  if(tipo==='semplice'){doc.setFontSize(7.5);doc.setFont('helvetica','normal');doc.setTextColor(90,90,90);doc.text('Vista semplificata: i totali Dare e Avere sono al netto dell\'IVA; l\'IVA \u00E8 indicata a parte nelle colonne IVA Credito e IVA Debito.',10,finalY);}
 
   // Footer
   doc.setFontSize(7);doc.setTextColor(153,153,153);doc.setFont('helvetica','normal');
